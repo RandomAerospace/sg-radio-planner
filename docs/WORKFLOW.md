@@ -144,7 +144,7 @@ Press Export channel, then `gnuradio\run.cmd python gnuradio\dvbs2_link.py --bes
 | Quick / dense pass, undecided spots within 3 dB of 1.6 billion rays (`tests/rays.py`) | A 87 / 97%, B 97 / 98%, C 98 / 100%, in 1.3-3.0 s / 5-10 s. Shows convergence, not truth |
 | Antenna patterns | total power within 2.5 dB of the stated gain; 12 dBi beam 20 dB down behind |
 | HDB floors vs OSM floors, 1,245 blocks | 97.8% within one floor |
-| Coverage map vs single links (`tests/ray_bias.py`), 145.5 / 2437 / 5800 MHz | median -0.9 / -0.1 / -0.2 dB where direct or bent, strongest tenth under 1 dB. Reflections: -0.3 / -1.2 / +6.3 dB. Only 11-16 cells each |
+| Coverage map vs single links (`tests/ray_bias.py`), 145.5 / 2437 / 5800 MHz | median -0.9 / -0.1 / -0.2 dB where direct or bent, strongest tenth under 1 dB. Reflections: +1.6 / +1.2 / +3.0 dB, strongest tenth 10 to 18 dB. 47-56 cells each, 28 Dec 2026 |
 | DVB-S2 end to end, 1280 MHz, 2 MHz | A to B: app 7.42 Mbit/s, GNU Radio 7.26 with 0 of 24 frames lost. A to C: both say no lock |
 | Echo loss, example town link | with equaliser 6.0 dB predicted, 5.4 measured; without 2.7 and 2.8 |
 | Wi-Fi end to end, 60 and 300 m of street | with 5 dB receiver loss the app picks 16QAM 1/2; GNU Radio managed 16QAM 3/4 on both |
@@ -156,7 +156,7 @@ Press Export channel, then `gnuradio\run.cmd python gnuradio\dvbs2_link.py --bes
 
 ### Weak spots, worst first
 1. No field calibration.
-1. Mostly reflected spots at 5.8 GHz read about 6 dB too strong on the map: walls count as endless there.
+1. Mostly reflected spots read too strong on the map, about 3 dB at 5.8 GHz in the middle case and over 18 dB in one of ten: walls count as endless there.
 1. The GNU Radio Wi-Fi script stalled twice, cause unknown. Stop it and run it again.
 2. 3,207 of 8,527 buildings, mostly small, still have a default height. They are sand-coloured on the map.
 3. Mapped heights and floor counts miss single buildings by about 20-30%.

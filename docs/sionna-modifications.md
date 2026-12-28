@@ -388,7 +388,7 @@ The numbers below are copied from [WORKFLOW.md](WORKFLOW.md), dated 27 December 
 | The wedge formula against a full-wave simulation, 145.5 MHz, in shadow | Within 1.3 dB rms |
 | Quick / dense pass, undecided spots within 3 dB of 1.6 billion rays ([tests/rays.py](../tests/rays.py)) | Station A 87 / 97%, B 97 / 98%, C 98 / 100%, in 1.3-3.0 s / 5-10 s |
 | Map against single links ([tests/ray_bias.py](../tests/ray_bias.py)), 145.5 / 2437 / 5800 MHz, spots direct or bent | Median -0.9 / -0.1 / -0.2 dB, strongest tenth under 1 dB |
-| The same, spots mostly reflected | -0.3 / -1.2 / +6.3 dB. Only 11-16 cells each |
+| The same, spots mostly reflected | +1.6 / +1.2 / +3.0 dB, strongest tenth 10 to 18 dB. 52-54 cells each, 28 December 2026 |
 | Whole island, 145.5 MHz, one 82 m transmitter, dense pass within 3 dB of the reference ([tests/far.py](../tests/far.py)) | 93% at 2-5 km, 87% at 5-10 km, 76% at 10-20 km |
 | Time for that island map, quick and dense | 3.5 and 11.9 s, without scene load |
 
@@ -407,7 +407,7 @@ A positive value in the map-against-links rows means that the map is stronger.
 
 **Known limits**
 
-- Mostly reflected spots at 5.8 GHz read about 6 dB too strong on the map.
+- Mostly reflected spots read too strong on the map: about 3 dB at 5.8 GHz in the middle case, over 18 dB in one of ten.
 - Two blocks in a row read about 4 dB weak with rays alone.
 - Where the station sees both faces of a corner, either face may count as face 0. The formula gives slightly different fields for the two choices away from the shadow edges.
 
