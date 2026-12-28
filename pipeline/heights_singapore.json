@@ -1,0 +1,106 @@
+{
+ "rules": {
+  "satellite": {
+   "big": {
+    "a": 6.6,
+    "b": 0.42
+   },
+   "mid": {
+    "curve": [
+     [
+      5,
+      7.4
+     ],
+     [
+      9,
+      7.4
+     ],
+     [
+      11.3,
+      10.6
+     ],
+     [
+      13.6,
+      13.8
+     ],
+     [
+      17.5,
+      13.8
+     ],
+     [
+      22.3,
+      17
+     ],
+     [
+      28.3,
+      17
+     ],
+     [
+      35.9,
+      23.4
+     ],
+     [
+      45.2,
+      29.8
+     ],
+     [
+      57.3,
+      39.4
+     ],
+     [
+      76.3,
+      49
+     ],
+     [
+      92.6,
+      65
+     ]
+    ]
+   },
+   "small": {
+    "curve": [
+     [
+      15,
+      9
+     ],
+     [
+      16.9,
+      10.6
+     ],
+     [
+      22.2,
+      13
+     ],
+     [
+      28.1,
+      17
+     ],
+     [
+      35.8,
+      20.2
+     ],
+     [
+      44.7,
+      26.6
+     ],
+     [
+      56.8,
+      33
+     ],
+     [
+      74.2,
+      47.4
+     ],
+     [
+      92,
+      69
+     ]
+    ]
+   }
+  },
+  "small_homes": 10.0,
+  "new_hdb": true
+ },
+ "note": "big: line refitted on 65 free readings in the CBD, East Coast, Yishun and Serangoon Gardens (Boon Lay alone gave 6.5 + 0.35 s, 12% low there). mid (400 to 1200 m2) and small: median height of buildings with mapped floors or height at each satellite value, whole island; small ones only from 15 m, below that the default. small_homes: default for residential, apartments and dormitory under 400 m2, whose mapped neighbours have a median of 10.6 m",
+ "free_readings": 251
+}

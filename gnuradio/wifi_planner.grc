@@ -1,0 +1,305 @@
+options:
+  parameters:
+    author: ''
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    generate_options: qt_gui
+    id: wifi_planner
+    output_language: python
+    qt_qss_theme: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    title: 802.11 over the planned link
+    description: ''
+    cmake_opt: ''
+    copyright: ''
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    hier_block_src_path: '.:'
+    max_nouts: '0'
+    placement: (0,0)
+    realtime_scheduling: ''
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    window_size: (1000,1000)
+    comment: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 8
+    rotation: 0
+    state: enabled
+blocks:
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: 20e6
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 100
+    rotation: 0
+    state: enabled
+- name: rate
+  id: variable
+  parameters:
+    comment: ''
+    value: '4'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 164
+    rotation: 0
+    state: enabled
+- name: packet_bytes
+  id: variable
+  parameters:
+    comment: ''
+    value: '1000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 228
+    rotation: 0
+    state: enabled
+- name: snr_offset
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    label: SNR offset (dB)
+    rangeType: float
+    start: '-30'
+    stop: '30'
+    step: '0.5'
+    value: '0'
+    widget: counter_slider
+    orient: QtCore.Qt.Horizontal
+    min_len: '200'
+    gui_hint: ''
+    outputmachine: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 300
+    rotation: 0
+    state: enabled
+- name: source
+  id: variable
+  parameters:
+    comment: ''
+    value: '''gnuradio/examples/wifi_street.json'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 200
+    - 12
+    rotation: 0
+    state: enabled
+- name: strobe
+  id: blocks_message_strobe
+  parameters:
+    comment: ''
+    msg: pmt.intern("x"*packet_bytes)
+    period: '20'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 200
+    - 120
+    rotation: 0
+    state: enabled
+- name: mac
+  id: ieee802_11_mac
+  parameters:
+    comment: ''
+    src_mac: '[0x23]*6'
+    dst_mac: '[0x42]*6'
+    bss_mac: '[0xff]*6'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 200
+    - 220
+    rotation: 0
+    state: enabled
+- name: phy
+  id: wifi_phy_hier
+  parameters:
+    comment: ''
+    bandwidth: samp_rate
+    chan_est: ieee802_11.LS
+    encoding: ieee802_11.Encoding(rate)
+    frequency: 5.8e9
+    sensitivity: '0.56'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 440
+    - 220
+    rotation: 0
+    state: enabled
+- name: pad
+  id: foo_packet_pad2
+  parameters:
+    comment: ''
+    debug: 'False'
+    delay: 'False'
+    delay_sec: '0.001'
+    pad_front: '500'
+    pad_tail: '8000'
+    minoutbuf: '262144'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 700
+    - 220
+    rotation: 0
+    state: enabled
+- name: chan
+  id: planner_channel
+  parameters:
+    comment: ''
+    samp_rate: samp_rate
+    source: source
+    snr_offset: snr_offset
+    input_power: '1.0'
+    use_paths: 'True'
+    speed: '-1'
+    snr: None
+    seed: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 440
+    - 380
+    rotation: 0
+    state: enabled
+- name: freq
+  id: qtgui_freq_sink_x
+  parameters:
+    comment: ''
+    type: complex
+    name: '"After the channel"'
+    fftsize: '1024'
+    bw: samp_rate
+    fc: '0'
+    average: '0.1'
+    nconnections: '1'
+    ymin: '-100'
+    ymax: '10'
+    update_time: '0.2'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 700
+    - 400
+    rotation: 0
+    state: enabled
+- name: meter
+  id: link_meter
+  parameters:
+    comment: ''
+    every: '50'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 700
+    - 120
+    rotation: 0
+    state: enabled
+- name: const
+  id: qtgui_const_sink_x
+  parameters:
+    comment: ''
+    type: msg_complex
+    name: '"Received symbols"'
+    size: '480'
+    nconnections: '1'
+    xmin: '-2'
+    xmax: '2'
+    ymin: '-2'
+    ymax: '2'
+    update_time: '0.1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 960
+    - 220
+    rotation: 0
+    state: enabled
+connections:
+- - strobe
+  - strobe
+  - mac
+  - app in
+- - mac
+  - phy out
+  - phy
+  - mac_in
+- - mac
+  - phy out
+  - meter
+  - sent
+- - phy
+  - '0'
+  - pad
+  - '0'
+- - pad
+  - '0'
+  - chan
+  - '0'
+- - chan
+  - '0'
+  - phy
+  - '0'
+- - chan
+  - '0'
+  - freq
+  - '0'
+- - phy
+  - mac_out
+  - meter
+  - received
+- - phy
+  - carrier
+  - const
+  - in
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

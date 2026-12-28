@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "from": "A",
+ "to": "B",
+ "f_hz": 5800000000.0,
+ "bw_hz": 20000000.0,
+ "mode": "wifi",
+ "phy": {
+  "mcs": 3
+ },
+ "tx_dbm": 30,
+ "noise_dbm": -96.0,
+ "rx_dbm": -74.0,
+ "snr_db": 22.0,
+ "speed_kmh": 0,
+ "paths": [
+  {
+   "delay_ns": 0,
+   "gain_db": -85,
+   "phase_rad": 0,
+   "kinds": []
+  },
+  {
+   "delay_ns": 45,
+   "gain_db": -93,
+   "phase_rad": 2.2,
+   "kinds": [
+    "reflection"
+   ]
+  },
+  {
+   "delay_ns": 130,
+   "gain_db": -99,
+   "phase_rad": -0.6,
+   "kinds": [
+    "reflection"
+   ]
+  },
+  {
+   "delay_ns": 260,
+   "gain_db": -106,
+   "phase_rad": 1.4,
+   "kinds": [
+    "reflection",
+    "reflection"
+   ]
+  }
+ ]
+}

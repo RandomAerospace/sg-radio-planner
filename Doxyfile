@@ -1,0 +1,26 @@
+# doxygen Doxyfile   -> build/docs/html
+PROJECT_NAME           = "SG Radio Planner"
+PROJECT_NUMBER         = 1.0.0
+PROJECT_BRIEF          = "Radio coverage planner for Singapore"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = README.md THIRD_PARTY.md docs gnuradio raytrace.py server.py desktop.pyw pipeline app/js tests data/phy/sources.md
+RECURSIVE              = YES
+FILE_PATTERNS          = *.md *.py *.pyw *.js
+EXTENSION_MAPPING      = pyw=Python
+EXCLUDE_PATTERNS       = */phy-tables.js */__pycache__/* */.env/* */*.mjs
+USE_MDFILE_AS_MAINPAGE = README.md
+IMAGE_PATH             = docs .
+STRIP_FROM_PATH        = .
+OPTIMIZE_OUTPUT_JAVA   = YES
+PYTHON_DOCSTRING       = NO
+JAVADOC_AUTOBRIEF      = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+SOURCE_BROWSER         = YES
+MARKDOWN_ID_STYLE      = GITHUB
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+HTML_COLORSTYLE        = TOGGLE
+HAVE_DOT               = NO
+WARN_IF_UNDOCUMENTED   = NO
+QUIET                  = YES

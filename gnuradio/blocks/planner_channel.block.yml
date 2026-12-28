@@ -1,0 +1,25 @@
+id: planner_channel
+label: Planner channel
+category: '[Radio Planner]'
+flags: [python]
+parameters:
+- {id: samp_rate, label: Sample rate, dtype: real, default: samp_rate}
+- {id: source, label: Channel file or address, dtype: file_open, default: 'http://localhost:8317/api/channel'}
+- {id: snr_offset, label: SNR offset (dB), dtype: real, default: '0'}
+- {id: input_power, label: Input power, dtype: real, default: '1.0'}
+- {id: use_paths, label: Echoes, dtype: bool, default: 'True', options: ['True', 'False'], option_labels: ['On', 'Off, noise only']}
+- {id: speed, label: 'Speed (km/h), -1 = planner', dtype: real, default: '-1'}
+- {id: snr, label: 'Fixed SNR (dB), None = planner', dtype: raw, default: 'None', hide: part}
+- {id: seed, label: Seed, dtype: int, default: '1', hide: part}
+inputs:
+- {domain: stream, dtype: complex}
+outputs:
+- {domain: stream, dtype: complex}
+templates:
+  imports: from planner_channel import planner_channel
+  make: planner_channel(samp_rate=${samp_rate}, source=${source}, snr_offset=${snr_offset}, input_power=${input_power}, use_paths=${use_paths}, speed=${speed}, snr=${snr}, seed=${seed})
+  callbacks: ['set_snr_offset(${snr_offset})', 'set_input_power(${input_power})', 'set_use_paths(${use_paths})', 'set_speed(${speed})', 'set_snr(${snr})', 'set_source(${source})']
+documentation: |-
+  Applies the link that the radio planner sent last: every traced path with its delay, strength and phase, optional fading from movement, and noise.
+  Input power must match the signal you feed in, or the SNR will be wrong. Latency is 16 samples.
+file_format: 1

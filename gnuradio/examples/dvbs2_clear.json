@@ -1,0 +1,34 @@
+{
+ "version": 1,
+ "from": "A",
+ "to": "B",
+ "f_hz": 1280000000.0,
+ "bw_hz": 2000000.0,
+ "mode": "dvbs2",
+ "phy": {
+  "modcod": 4,
+  "rolloff": 0.2,
+  "symbol_rate": 1666667
+ },
+ "tx_dbm": 30,
+ "noise_dbm": -106.0,
+ "rx_dbm": -98.0,
+ "snr_db": 8.0,
+ "speed_kmh": 0,
+ "paths": [
+  {
+   "delay_ns": 0,
+   "gain_db": -110,
+   "phase_rad": 0,
+   "kinds": []
+  },
+  {
+   "delay_ns": 180,
+   "gain_db": -128,
+   "phase_rad": 1.9,
+   "kinds": [
+    "reflection"
+   ]
+  }
+ ]
+}

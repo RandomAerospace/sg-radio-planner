@@ -1,0 +1,240 @@
+options:
+  parameters:
+    author: ''
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    generate_options: qt_gui
+    id: dvbs2_planner
+    output_language: python
+    qt_qss_theme: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    title: DVB-S2 over the planned link
+    description: ''
+    cmake_opt: ''
+    copyright: ''
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    hier_block_src_path: '.:'
+    max_nouts: '0'
+    placement: (0,0)
+    realtime_scheduling: ''
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    window_size: (1000,1000)
+    comment: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 8
+    rotation: 0
+    state: enabled
+blocks:
+- name: symbol_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: 2e6/1.2
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 100
+    rotation: 0
+    state: enabled
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: symbol_rate*2
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 164
+    rotation: 0
+    state: enabled
+- name: modcod
+  id: variable
+  parameters:
+    comment: ''
+    value: '4'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 228
+    rotation: 0
+    state: enabled
+- name: snr_offset
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    label: SNR offset (dB)
+    rangeType: float
+    start: '-30'
+    stop: '30'
+    step: '0.5'
+    value: '0'
+    widget: counter_slider
+    orient: QtCore.Qt.Horizontal
+    min_len: '200'
+    gui_hint: ''
+    outputmachine: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 300
+    rotation: 0
+    state: enabled
+- name: source
+  id: variable
+  parameters:
+    comment: ''
+    value: '''gnuradio/examples/dvbs2_town.json'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 200
+    - 12
+    rotation: 0
+    state: enabled
+- name: tx
+  id: planner_dvbs2_source
+  parameters:
+    comment: ''
+    modcod: modcod
+    rolloff: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 200
+    - 120
+    rotation: 0
+    state: enabled
+- name: chan
+  id: planner_channel
+  parameters:
+    comment: ''
+    samp_rate: samp_rate
+    source: source
+    snr_offset: snr_offset
+    input_power: '1.0'
+    use_paths: 'True'
+    speed: '-1'
+    snr: None
+    seed: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 420
+    - 100
+    rotation: 0
+    state: enabled
+- name: rx
+  id: planner_dvbs2_receiver
+  parameters:
+    comment: ''
+    modcod: modcod
+    samp_per_sym: '2'
+    rolloff: '0.2'
+    symbol_rate: symbol_rate
+    equalise: 'True'
+    moving: 'False'
+    every: '8'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 700
+    - 100
+    rotation: 0
+    state: enabled
+- name: freq
+  id: qtgui_freq_sink_x
+  parameters:
+    comment: ''
+    type: complex
+    name: '"After the channel"'
+    fftsize: '1024'
+    bw: samp_rate
+    fc: '0'
+    average: '0.1'
+    nconnections: '1'
+    ymin: '-100'
+    ymax: '10'
+    update_time: '0.2'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 700
+    - 280
+    rotation: 0
+    state: enabled
+- name: const
+  id: qtgui_const_sink_x
+  parameters:
+    comment: ''
+    type: msg_complex
+    name: '"Received symbols"'
+    size: '2000'
+    nconnections: '1'
+    xmin: '-2'
+    xmax: '2'
+    ymin: '-2'
+    ymax: '2'
+    update_time: '0.1'
+    style1: '0'
+    marker1: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 960
+    - 120
+    rotation: 0
+    state: enabled
+connections:
+- - tx
+  - '0'
+  - chan
+  - '0'
+- - chan
+  - '0'
+  - rx
+  - '0'
+- - chan
+  - '0'
+  - freq
+  - '0'
+- - rx
+  - symbols
+  - const
+  - in
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

@@ -1,0 +1,13 @@
+id: link_meter
+label: 802.11 link meter
+category: '[Radio Planner]'
+flags: [python]
+parameters:
+- {id: every, label: Report every (packets), dtype: int, default: '50'}
+inputs:
+- {domain: message, id: sent, optional: true}
+- {domain: message, id: received, optional: true}
+outputs:
+- {domain: message, id: stats, optional: true}
+templates: {imports: from link_meter import link_meter, make: 'link_meter(${every})'}
+file_format: 1

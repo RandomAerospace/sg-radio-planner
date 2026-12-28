@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+/data/*
+!/data/phy/
+/data/phy/downloads/
+app/data/
+graphify-out/
+gnuradio/.env/
+build/
+dist/
+*.mp4

@@ -1,0 +1,11 @@
+id: planner_dvbs2_source
+label: DVB-S2 test source
+category: '[Radio Planner]'
+flags: [python]
+parameters:
+- {id: modcod, label: MODCOD (1 to 28), dtype: int, default: modcod}
+- {id: rolloff, label: Roll-off, dtype: real, default: '0.2'}
+outputs:
+- {domain: stream, dtype: complex}
+templates: {imports: from dvbs2_receiver import dvbs2_source, make: 'dvbs2_source(${modcod}, ${rolloff})'}
+file_format: 1

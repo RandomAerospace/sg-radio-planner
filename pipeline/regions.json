@@ -1,0 +1,15 @@
+{
+  "boonlay": {
+    "title": "Boon Lay pilot",
+    "svy21": [10400, 33000, 18200, 40200],
+    "cell": 5,
+    "home": {"center": [103.7105, 1.3455], "zoom": 14.2}
+  },
+  "singapore": {
+    "title": "Singapore",
+    "flat_water": true,
+    "svy21": [2000, 21000, 52000, 51000],
+    "cell": 5,
+    "home": {"center": [103.82, 1.352], "zoom": 11}
+  }
+}

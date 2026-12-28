@@ -1,0 +1,622 @@
+{
+ "dvbs2": [
+  {
+   "modcod": 1,
+   "name": "QPSK 1/4",
+   "mod": "QPSK",
+   "rate": "1/4",
+   "esn0_db": -2.35,
+   "eff": 0.490243,
+   "eff_pilots_derived": 0.478577,
+   "eff_short_derived": 0.365324
+  },
+  {
+   "modcod": 2,
+   "name": "QPSK 1/3",
+   "mod": "QPSK",
+   "rate": "1/3",
+   "esn0_db": -1.24,
+   "eff": 0.656448,
+   "eff_pilots_derived": 0.640827,
+   "eff_short_derived": 0.62906
+  },
+  {
+   "modcod": 3,
+   "name": "QPSK 2/5",
+   "mod": "QPSK",
+   "rate": "2/5",
+   "esn0_db": -0.3,
+   "eff": 0.789412,
+   "eff_pilots_derived": 0.770627,
+   "eff_short_derived": 0.760928
+  },
+  {
+   "modcod": 4,
+   "name": "QPSK 1/2",
+   "mod": "QPSK",
+   "rate": "1/2",
+   "esn0_db": 1.0,
+   "eff": 0.988858,
+   "eff_pilots_derived": 0.965327,
+   "eff_short_derived": 0.84884
+  },
+  {
+   "modcod": 5,
+   "name": "QPSK 3/5",
+   "mod": "QPSK",
+   "rate": "3/5",
+   "esn0_db": 2.23,
+   "eff": 1.188304,
+   "eff_pilots_derived": 1.160026,
+   "eff_short_derived": 1.156532
+  },
+  {
+   "modcod": 6,
+   "name": "QPSK 2/3",
+   "mod": "QPSK",
+   "rate": "2/3",
+   "esn0_db": 3.1,
+   "eff": 1.322253,
+   "eff_pilots_derived": 1.290788,
+   "eff_short_derived": 1.2884
+  },
+  {
+   "modcod": 7,
+   "name": "QPSK 3/4",
+   "mod": "QPSK",
+   "rate": "3/4",
+   "esn0_db": 4.03,
+   "eff": 1.487473,
+   "eff_pilots_derived": 1.452076,
+   "eff_short_derived": 1.420269
+  },
+  {
+   "modcod": 8,
+   "name": "QPSK 4/5",
+   "mod": "QPSK",
+   "rate": "4/5",
+   "esn0_db": 4.68,
+   "eff": 1.587196,
+   "eff_pilots_derived": 1.549426,
+   "eff_short_derived": 1.508181
+  },
+  {
+   "modcod": 9,
+   "name": "QPSK 5/6",
+   "mod": "QPSK",
+   "rate": "5/6",
+   "esn0_db": 5.18,
+   "eff": 1.654663,
+   "eff_pilots_derived": 1.615288,
+   "eff_short_derived": 1.596093
+  },
+  {
+   "modcod": 10,
+   "name": "QPSK 8/9",
+   "mod": "QPSK",
+   "rate": "8/9",
+   "esn0_db": 6.2,
+   "eff": 1.766451,
+   "eff_pilots_derived": 1.724416,
+   "eff_short_derived": 1.727961
+  },
+  {
+   "modcod": 11,
+   "name": "QPSK 9/10",
+   "mod": "QPSK",
+   "rate": "9/10",
+   "esn0_db": 6.42,
+   "eff": 1.788612,
+   "eff_pilots_derived": 1.746049
+  },
+  {
+   "modcod": 12,
+   "name": "8PSK 3/5",
+   "mod": "8PSK",
+   "rate": "3/5",
+   "esn0_db": 5.5,
+   "eff": 1.779991,
+   "eff_pilots_derived": 1.739569,
+   "eff_short_derived": 1.725319
+  },
+  {
+   "modcod": 13,
+   "name": "8PSK 2/3",
+   "mod": "8PSK",
+   "rate": "2/3",
+   "esn0_db": 6.62,
+   "eff": 1.980636,
+   "eff_pilots_derived": 1.935658,
+   "eff_short_derived": 1.92204
+  },
+  {
+   "modcod": 14,
+   "name": "8PSK 3/4",
+   "mod": "8PSK",
+   "rate": "3/4",
+   "esn0_db": 7.91,
+   "eff": 2.228124,
+   "eff_pilots_derived": 2.177525,
+   "eff_short_derived": 2.118761
+  },
+  {
+   "modcod": 15,
+   "name": "8PSK 5/6",
+   "mod": "8PSK",
+   "rate": "5/6",
+   "esn0_db": 9.35,
+   "eff": 2.478562,
+   "eff_pilots_derived": 2.422276,
+   "eff_short_derived": 2.381056
+  },
+  {
+   "modcod": 16,
+   "name": "8PSK 8/9",
+   "mod": "8PSK",
+   "rate": "8/9",
+   "esn0_db": 10.69,
+   "eff": 2.646012,
+   "eff_pilots_derived": 2.585924,
+   "eff_short_derived": 2.577778
+  },
+  {
+   "modcod": 17,
+   "name": "8PSK 9/10",
+   "mod": "8PSK",
+   "rate": "9/10",
+   "esn0_db": 10.98,
+   "eff": 2.679207,
+   "eff_pilots_derived": 2.618365
+  },
+  {
+   "modcod": 18,
+   "name": "16APSK 2/3",
+   "mod": "16APSK",
+   "rate": "2/3",
+   "esn0_db": 8.97,
+   "eff": 2.637201,
+   "eff_pilots_derived": 2.574613,
+   "eff_short_derived": 2.548792
+  },
+  {
+   "modcod": 19,
+   "name": "16APSK 3/4",
+   "mod": "16APSK",
+   "rate": "3/4",
+   "esn0_db": 10.21,
+   "eff": 2.966728,
+   "eff_pilots_derived": 2.89632,
+   "eff_short_derived": 2.809662
+  },
+  {
+   "modcod": 20,
+   "name": "16APSK 4/5",
+   "mod": "16APSK",
+   "rate": "4/5",
+   "esn0_db": 11.03,
+   "eff": 3.165623,
+   "eff_pilots_derived": 3.090495,
+   "eff_short_derived": 2.983575
+  },
+  {
+   "modcod": 21,
+   "name": "16APSK 5/6",
+   "mod": "16APSK",
+   "rate": "5/6",
+   "esn0_db": 11.61,
+   "eff": 3.300184,
+   "eff_pilots_derived": 3.221863,
+   "eff_short_derived": 3.157488
+  },
+  {
+   "modcod": 22,
+   "name": "16APSK 8/9",
+   "mod": "16APSK",
+   "rate": "8/9",
+   "esn0_db": 12.89,
+   "eff": 3.523143,
+   "eff_pilots_derived": 3.43953,
+   "eff_short_derived": 3.418357
+  },
+  {
+   "modcod": 23,
+   "name": "16APSK 9/10",
+   "mod": "16APSK",
+   "rate": "9/10",
+   "esn0_db": 13.13,
+   "eff": 3.567342,
+   "eff_pilots_derived": 3.48268
+  },
+  {
+   "modcod": 24,
+   "name": "32APSK 3/4",
+   "mod": "32APSK",
+   "rate": "3/4",
+   "esn0_db": 12.73,
+   "eff": 3.703295,
+   "eff_pilots_derived": 3.623332,
+   "eff_short_derived": 3.493093
+  },
+  {
+   "modcod": 25,
+   "name": "32APSK 4/5",
+   "mod": "32APSK",
+   "rate": "4/5",
+   "esn0_db": 13.64,
+   "eff": 3.951571,
+   "eff_pilots_derived": 3.866247,
+   "eff_short_derived": 3.709309
+  },
+  {
+   "modcod": 26,
+   "name": "32APSK 5/6",
+   "mod": "32APSK",
+   "rate": "5/6",
+   "esn0_db": 14.28,
+   "eff": 4.11954,
+   "eff_pilots_derived": 4.030589,
+   "eff_short_derived": 3.925526
+  },
+  {
+   "modcod": 27,
+   "name": "32APSK 8/9",
+   "mod": "32APSK",
+   "rate": "8/9",
+   "esn0_db": 15.69,
+   "eff": 4.397854,
+   "eff_pilots_derived": 4.302894,
+   "eff_short_derived": 4.24985
+  },
+  {
+   "modcod": 28,
+   "name": "32APSK 9/10",
+   "mod": "32APSK",
+   "rate": "9/10",
+   "esn0_db": 16.05,
+   "eff": 4.453027,
+   "eff_pilots_derived": 4.356875
+  }
+ ],
+ "dvbs2_params": {
+  "source": "ETSI EN 302 307-1 V1.4.1 (2014-11) https://www.etsi.org/deliver/etsi_en/302300_302399/30230701/01.04.01_60/en_30230701v010401p.pdf",
+  "esn0_conditions": "QEF PER=1e-7, AWGN, normal FECFRAME 64800, ideal sync, no phase noise, 50 LDPC iterations (clause 6, Table 13)",
+  "rolloff": [
+   0.35,
+   0.25,
+   0.2
+  ],
+  "occupied_bw_hz_formula": "Rs*(1+alpha)  (derived from SRRC response, clause 5.6)",
+  "short_frame_extra_db": [
+   0.2,
+   0.3
+  ],
+  "plheader_symbols": 90,
+  "slot_symbols": 90,
+  "pilot_block_symbols": 36,
+  "pilot_every_slots": 16,
+  "plframe_symbols_formula": "90*(S+1) + 36*floor((S-1)/16)*pilots",
+  "slots_normal": {
+   "QPSK": 360,
+   "8PSK": 240,
+   "16APSK": 180,
+   "32APSK": 144
+  },
+  "slots_short": {
+   "QPSK": 90,
+   "8PSK": 60,
+   "16APSK": 45,
+   "32APSK": 36
+  }
+ },
+ "wifi": {
+  "snr_note": "snr10_* = SNR (dB) where PER=0.1, interpolated (linear in log10 PER) here from ns-3 AWGN tables (MATLAB WLAN Toolbox link sim, ideal sync and channel estimation). bcc1458/ldpc1458 = 1458 byte, bcc32 = 32 byte.",
+  "ofdm_ag": [
+   {
+    "mod": "BPSK",
+    "rate": "1/2",
+    "mbps_gi800": 6,
+    "ndbps": 24,
+    "sens_dbm": -82,
+    "snr10_bcc1458_db": 0.86,
+    "snr10_bcc32_db": -0.41,
+    "snr10_ldpc1458_db": -0.67
+   },
+   {
+    "mod": "BPSK",
+    "rate": "3/4",
+    "mbps_gi800": 9,
+    "ndbps": 36,
+    "sens_dbm": -81,
+    "snr10_bcc1458_db": null,
+    "snr10_bcc32_db": null,
+    "snr10_ldpc1458_db": null
+   },
+   {
+    "mod": "QPSK",
+    "rate": "1/2",
+    "mbps_gi800": 12,
+    "ndbps": 48,
+    "sens_dbm": -79,
+    "snr10_bcc1458_db": 3.89,
+    "snr10_bcc32_db": 2.57,
+    "snr10_ldpc1458_db": 2.34
+   },
+   {
+    "mod": "QPSK",
+    "rate": "3/4",
+    "mbps_gi800": 18,
+    "ndbps": 72,
+    "sens_dbm": -77,
+    "snr10_bcc1458_db": 6.37,
+    "snr10_bcc32_db": 5.06,
+    "snr10_ldpc1458_db": 4.81
+   },
+   {
+    "mod": "16QAM",
+    "rate": "1/2",
+    "mbps_gi800": 24,
+    "ndbps": 96,
+    "sens_dbm": -74,
+    "snr10_bcc1458_db": 9.63,
+    "snr10_bcc32_db": 8.04,
+    "snr10_ldpc1458_db": 7.87
+   },
+   {
+    "mod": "16QAM",
+    "rate": "3/4",
+    "mbps_gi800": 36,
+    "ndbps": 144,
+    "sens_dbm": -70,
+    "snr10_bcc1458_db": 12.72,
+    "snr10_bcc32_db": 11.21,
+    "snr10_ldpc1458_db": 10.89
+   },
+   {
+    "mod": "64QAM",
+    "rate": "2/3",
+    "mbps_gi800": 48,
+    "ndbps": 192,
+    "sens_dbm": -66,
+    "snr10_bcc1458_db": 17.02,
+    "snr10_bcc32_db": 15.25,
+    "snr10_ldpc1458_db": 15.08
+   },
+   {
+    "mod": "64QAM",
+    "rate": "3/4",
+    "mbps_gi800": 54,
+    "ndbps": 216,
+    "sens_dbm": -65,
+    "snr10_bcc1458_db": 18.31,
+    "snr10_bcc32_db": 16.57,
+    "snr10_ldpc1458_db": 16.46
+   }
+  ],
+  "ht_vht_20mhz_1ss": [
+   {
+    "mcs": 0,
+    "mod": "BPSK",
+    "rate": "1/2",
+    "mbps_gi800": 6.5,
+    "ndbps": 26,
+    "sens_dbm": -82,
+    "snr10_bcc1458_db": 0.86,
+    "snr10_bcc32_db": -0.41,
+    "snr10_ldpc1458_db": -0.67
+   },
+   {
+    "mcs": 1,
+    "mod": "QPSK",
+    "rate": "1/2",
+    "mbps_gi800": 13,
+    "ndbps": 52,
+    "sens_dbm": -79,
+    "snr10_bcc1458_db": 3.89,
+    "snr10_bcc32_db": 2.57,
+    "snr10_ldpc1458_db": 2.34
+   },
+   {
+    "mcs": 2,
+    "mod": "QPSK",
+    "rate": "3/4",
+    "mbps_gi800": 19.5,
+    "ndbps": 78,
+    "sens_dbm": -77,
+    "snr10_bcc1458_db": 6.37,
+    "snr10_bcc32_db": 5.06,
+    "snr10_ldpc1458_db": 4.81
+   },
+   {
+    "mcs": 3,
+    "mod": "16QAM",
+    "rate": "1/2",
+    "mbps_gi800": 26,
+    "ndbps": 104,
+    "sens_dbm": -74,
+    "snr10_bcc1458_db": 9.63,
+    "snr10_bcc32_db": 8.04,
+    "snr10_ldpc1458_db": 7.87
+   },
+   {
+    "mcs": 4,
+    "mod": "16QAM",
+    "rate": "3/4",
+    "mbps_gi800": 39,
+    "ndbps": 156,
+    "sens_dbm": -70,
+    "snr10_bcc1458_db": 12.72,
+    "snr10_bcc32_db": 11.21,
+    "snr10_ldpc1458_db": 10.89
+   },
+   {
+    "mcs": 5,
+    "mod": "64QAM",
+    "rate": "2/3",
+    "mbps_gi800": 52,
+    "ndbps": 208,
+    "sens_dbm": -66,
+    "snr10_bcc1458_db": 17.02,
+    "snr10_bcc32_db": 15.25,
+    "snr10_ldpc1458_db": 15.08
+   },
+   {
+    "mcs": 6,
+    "mod": "64QAM",
+    "rate": "3/4",
+    "mbps_gi800": 58.5,
+    "ndbps": 234,
+    "sens_dbm": -65,
+    "snr10_bcc1458_db": 18.31,
+    "snr10_bcc32_db": 16.57,
+    "snr10_ldpc1458_db": 16.46
+   },
+   {
+    "mcs": 7,
+    "mod": "64QAM",
+    "rate": "5/6",
+    "mbps_gi800": 65,
+    "ndbps": 260,
+    "sens_dbm": -64,
+    "snr10_bcc1458_db": 19.58,
+    "snr10_bcc32_db": 18.06,
+    "snr10_ldpc1458_db": 17.99
+   },
+   {
+    "mcs": 8,
+    "mod": "256QAM",
+    "rate": "3/4",
+    "mbps_gi800": 78,
+    "ndbps": 312,
+    "sens_dbm": -59,
+    "snr10_bcc1458_db": 23.65,
+    "snr10_bcc32_db": 21.68,
+    "snr10_ldpc1458_db": 21.64
+   }
+  ],
+  "s1g_11ah": [
+   {
+    "mcs": 0,
+    "mod": "BPSK",
+    "rate": "1/2",
+    "mbps_1mhz_gi8us": 0.3,
+    "mbps_2mhz_gi8us": 0.65
+   },
+   {
+    "mcs": 1,
+    "mod": "QPSK",
+    "rate": "1/2",
+    "mbps_1mhz_gi8us": 0.6,
+    "mbps_2mhz_gi8us": 1.3
+   },
+   {
+    "mcs": 2,
+    "mod": "QPSK",
+    "rate": "3/4",
+    "mbps_1mhz_gi8us": 0.9,
+    "mbps_2mhz_gi8us": 1.95
+   },
+   {
+    "mcs": 3,
+    "mod": "16QAM",
+    "rate": "1/2",
+    "mbps_1mhz_gi8us": 1.2,
+    "mbps_2mhz_gi8us": 2.6
+   },
+   {
+    "mcs": 4,
+    "mod": "16QAM",
+    "rate": "3/4",
+    "mbps_1mhz_gi8us": 1.8,
+    "mbps_2mhz_gi8us": 3.9
+   },
+   {
+    "mcs": 5,
+    "mod": "64QAM",
+    "rate": "2/3",
+    "mbps_1mhz_gi8us": 2.4,
+    "mbps_2mhz_gi8us": 5.2
+   },
+   {
+    "mcs": 6,
+    "mod": "64QAM",
+    "rate": "3/4",
+    "mbps_1mhz_gi8us": 2.7,
+    "mbps_2mhz_gi8us": 5.85
+   },
+   {
+    "mcs": 7,
+    "mod": "64QAM",
+    "rate": "5/6",
+    "mbps_1mhz_gi8us": 3.0,
+    "mbps_2mhz_gi8us": 6.5
+   },
+   {
+    "mcs": 8,
+    "mod": "256QAM",
+    "rate": "3/4",
+    "mbps_1mhz_gi8us": 3.6,
+    "mbps_2mhz_gi8us": 7.8
+   },
+   {
+    "mcs": 9,
+    "mod": "256QAM",
+    "rate": "5/6",
+    "mbps_1mhz_gi8us": 4.0,
+    "mbps_2mhz_gi8us": null
+   },
+   {
+    "mcs": 10,
+    "mod": "BPSK",
+    "rate": "1/2 x2 repetition",
+    "mbps_1mhz_gi8us": 0.15,
+    "mbps_2mhz_gi8us": null
+   }
+  ],
+  "s1g_11ah_sens_dbm": {
+   "mcs10_1mhz": -98,
+   "mcs0_1mhz": -95,
+   "mcs0_2mhz": -92,
+   "others": "not found"
+  },
+  "timing_us": {
+   "sifs": 16,
+   "slot": 9,
+   "difs": 34,
+   "cwmin": 15,
+   "cwmax": 1023,
+   "preamble_plus_signal_ag": 20,
+   "preamble_ht_mixed_1ss": 36,
+   "symbol_gi800": 4,
+   "edca_aifsn": {
+    "VO": 2,
+    "VI": 2,
+    "BE": 3,
+    "BK": 7
+   },
+   "edca_cwmin": {
+    "VO": 3,
+    "VI": 7,
+    "BE": 15,
+    "BK": 15
+   },
+   "edca_cwmax": {
+    "VO": 7,
+    "VI": 15,
+    "BE": 1023,
+    "BK": 1023
+   }
+  },
+  "bytes": {
+   "mac_data_header": 24,
+   "qos_data_header": 26,
+   "fcs": 4,
+   "llc_snap": 8,
+   "ipv4": 20,
+   "udp": 8,
+   "ack_frame": 14,
+   "service_bits": 16,
+   "tail_bits": 6
+  },
+  "throughput_formula": "T = 8*udp_payload / (DIFS + CWmin/2*slot + T_data + SIFS + T_ack); T_frame = preamble + 4us*ceil((16+8*mpdu_bytes+6)/NDBPS)"
+ }
+}

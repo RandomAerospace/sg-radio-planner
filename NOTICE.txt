@@ -1,0 +1,38 @@
+SG Radio Planner
+Copyright (c) 2026 RandomAerospace. Code: MIT licence, see LICENSE.
+gnuradio/blocks/wifi_phy_hier.py and .block.yml: GPL-3.0, generated from gr-ieee802-11 by Bastian Bloessl and changed (smaller buffers).
+Third-party software: THIRD_PARTY.md and the licenses folder.
+
+The bundled building database (app/data, data/rt) is offered under the ODbL 1.0. The same data, with footprints,
+is a separate download on the release page, and the pipeline folder in the source repository rebuilds it.
+The map is an estimate. It has not been checked against on-air measurements.
+
+Map data
+
+© OpenStreetMap contributors. The building database is available under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/  https://www.openstreetmap.org/copyright
+
+Contains information from HDB Property Information, HDB Existing Building (Housing & Development Board) and
+Electoral Boundary 2025 (Elections Department), accessed on 27 December 2026 from data.gov.sg, which is made
+available under the terms of the Singapore Open Data Licence version 1.0:
+https://data.gov.sg/open-data-licence
+
+Terrain: GEDTM30 v1.1, OpenGeoHub (Ho & Hengl 2025), CC BY 4.0, modified.
+Canopy height: Meta and World Resources Institute, High Resolution Canopy Height Maps v1 (2024; source imagery
+(c) 2016 Maxar) and v2 (2026; source imagery Vantor), accessed 27 December 2026, CC BY 4.0, modified.
+Land cover: Gaw, Yee & Richards (2019), doi:10.3390/data4030116, CC BY 4.0, modified.
+(c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover
+consortium. CC BY 4.0, modified.
+Land use 2023: Impact Observatory, Microsoft and Esri, CC BY 4.0, modified.
+Forest change: Source: Hansen/UMD/Google/USGS/NASA (GFC-2025-v1.13), CC BY 4.0, modified.
+Building heights: Google Open Buildings 2.5D Temporal v1, used under ODbL 1.0.
+Height checks: (c) Grab and KartaView Contributors, CC BY-SA 4.0.
+Contains modified Copernicus Sentinel data 2025-2026. Sentinel-1 RTC: Catalyst / Microsoft, CC BY 4.0.
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+
+Live services
+Street map: OneMap (c) contributors | Singapore Land Authority
+Satellite orbits: CelesTrak. Transmitters: SatNOGS DB, Libre Space Foundation, CC BY-SA 4.0.
+Ionosonde data: prop.kc2g.com (KC2G), from GIRO (Reinisch & Galkin 2011), CC BY-NC-SA 4.0.

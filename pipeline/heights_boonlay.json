@@ -1,0 +1,12 @@
+{
+ "rules": {
+  "satellite": {
+   "big": {
+    "a": 6.5,
+    "b": 0.35
+   }
+  }
+ },
+ "readings": 51,
+ "free_readings": 312
+}
