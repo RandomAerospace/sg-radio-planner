@@ -50,5 +50,6 @@ Invoke-Checked 'Inno Setup' { & $Iscc /Q "/DVersion=$Version" "$PSScriptRoot\ins
 
 # Downloads besides the installer: the map for source users (with footprints, as the ODbL asks) and the documentation
 Invoke-Checked 'zip' { & "$py\python.exe" -B "$PSScriptRoot\zips.py" $root $Map $Version }
-Get-ChildItem "$root\dist" -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii "$root\dist\SHA256SUMS.txt"
+$sums = Get-ChildItem "$root\dist" -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)`n" }
+[IO.File]::WriteAllText("$root\dist\SHA256SUMS.txt", -join $sums)  # LF only: sha256sum -c rejects CRLF
 Get-Content "$root\dist\SHA256SUMS.txt"
