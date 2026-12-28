@@ -68,7 +68,7 @@ Fam = c - d log f (dB above kT0B). [P.372-18](https://www.itu.int/dms_pubrec/itu
 
 - Horizontal-path term: Lh = 12.64 + 3.72 log f + 0.96 (log f)^2; elevation term Le = 0.212 |theta_deg|.
 - Loss not exceeded with probability P: 10 log(10^(0.1A) + 10^(0.1B) + 10^(-0.3)), A = F^-1(P) s1 + Lh + Le, B = F^-1(P) s2 + m2, m2 = 9.1 - 3.0 log f, s1 = 9.6 + 2.0 log f, s2 = 4.5 - 2.0 log f.
-- **Lh alone is not the median of the total.** At P=0.5: 145 MHz Lh=10.2, total about 14.1 dB; 435 MHz Lh=11.4, total about 13.9 dB (C).
+- **Lh alone is not the median of the total.** At P=0.5: 145 MHz Lh=10.2, total about 14.1 dB; 435 MHz Lh=11.4, total about 13.9 dB (C). The app uses the total since version 1.0.1.
 
 ## 6. Singapore regulation
 

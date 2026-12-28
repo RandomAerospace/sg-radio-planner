@@ -1,4 +1,4 @@
-"""Ray tracer against textbook physics on small made-up scenes.   uv run python tests/ray_truth.py [ref]   (ref: only check the reference, no GPU)
+"""Ray tracer against textbook physics on small made-up scenes.   uv run python tests/ray_truth.py [ref|links]   (ref: only check the reference, no GPU; links: single links only)
 The reference below shares no code with Sionna or raytrace.py. It uses UTD wedge diffraction (Kouyoumjian and Pathak 1974, with Luebbers'
 finite-conductivity form as in ITU-R P.526), ITU-R P.2040 concrete, image reflections and the Huygens screen integral, and is itself
 checked first against exact or published values. For concrete the wedge formula was compared
@@ -32,7 +32,7 @@ def D(k, n, ph, p0, L, sb, R0, Rn):
 def wedge(f, ph, p0, s1, s2, hard, sb=1.0, n=1.5, e=None):
     """Bent field for a unit source (free space is exp(-jkr)/r), phase included"""
     k = 2 * np.pi * f / C; e = eta(f) if e is None else e; pec = np.isinf(e)
-    R0, Rn = ((1, 1) if hard else (-1, -1)) if pec else (slab(p0, e, hard, f), slab(n * np.pi - ph, e, hard, f))  # the scene's walls are 0.25 m slabs
+    R0, Rn = ((1, 1) if hard else (-1, -1)) if pec else (slab(p0, e, hard, f), slab(np.clip(n * np.pi - ph, 1e-4, np.pi - 1e-4), e, hard, f))  # the scene's walls are 0.25 m slabs. A face the far end cannot see counts as grazed
     return D(k, n, ph, p0, s1 * s2 / (s1 + s2) * sb**2, sb, R0, Rn) * np.exp(-1j * k * (s1 + s2)) / np.sqrt(s1 * s2 * (s1 + s2))
 def screens(f, xs, hs, X, z0, z1, step=0.12):
     """Field over absorbing screens at xs of heights hs, relative to free space (repeated Huygens integral, paraxial, 2D)"""
@@ -99,12 +99,37 @@ def canyon(f, tx, x, y, x0, x1, order, z=1.5):
             d = np.sqrt((x - X) ** 2 + (y - tx[1]) ** 2 + (z - tx[2]) ** 2); P = P + abs(slab(np.arcsin(abs(x - X) / d), eta(f), False, f)) ** (2 * n) / d**2
     return P
 
-SCENES = {"open": [], "roof": [(5, 380, 795, 420, 20)], "corner": [(400, 400, 600, 600, 150)], "two": [(5, 380, 795, 420, 20), (5, 500, 795, 540, 20)], "canyon": [(370, 5, 385, 795, 60), (415, 5, 430, 795, 60)]}
+SCENES = {"open": [], "roof": [(5, 380, 795, 420, 20)], "corner": [(400, 400, 600, 600, 150)], "two": [(5, 380, 795, 420, 20), (5, 500, 795, 540, 20)], "canyon": [(370, 5, 385, 795, 60), (415, 5, 430, 795, 60)], "yard": [(400, 400, 600, 600, 150), (180, 5, 200, 795, 150)]}
+def links(raytrace):
+    """Bent arrivals of single links, amplitude and phase together, against the reference. Error in % of the reference field.
+    10% is 6 degrees of phase, 0.9 mm at 5.8 GHz: about what single precision leaves"""
+    print("\nSingle links against the reference"); at = lambda p: dict(e=p[0], n=p[1], z=p[2])
+    def report(name, got, want):  # want: one or two right answers. Where the station sees both faces of a corner, either may count as face 0
+        e = min(((abs(g / w - 1), g / w) for g in got for w in want), default=(9.99, 0), key=lambda x: x[0]); check(name, 100 * e[0], 10, f"{20 * np.log10(abs(e[1]) + 1e-9):+.2f} dB, {np.degrees(np.angle(e[1])):+.1f} degrees")
+    whole = lambda loss, phase, d, f: 10 ** (-loss / 20) * 4 * np.pi * f / C * np.exp(1j * (phase - 2 * np.pi * f / C * d))  # joined as impulse() in phy.js does
+    # Upright corner at (400, 400), angles from its west face, and a wall at x = 200 that mirrors the station to 400 - x
+    S = raytrace.RayScene("yard"); ang = lambda p: np.arctan2(400 - p[0], p[1] - 400) % (2 * np.pi); far = lambda p: np.hypot(p[0] - 400, p[1] - 400)
+    for name, tx, rx in (("one face seen", (330., 520., 10.), (560., 330., 10.)), ("both faces seen", (330., 340., 10.), (560., 320., 10.)), ("both seen, other way", (380., 250., 10.), (350., 560., 10.))):
+        for f in FREQ:
+            P = S.link(f, at(tx), at(rx))["paths"]
+            for kinds, src in ((["diffraction"], tx), (["reflection", "diffraction"], (400 - tx[0], tx[1]))):
+                a, b, m = ang(src), ang(rx), 1.5 * np.pi; want = [wedge(f, b, a, far(src), far(rx), False)] + [wedge(f, m - b, m - a, far(src), far(rx), False)] * int(a > np.pi / 2)
+                if len(kinds) > 1: r = slab(np.arctan2(400 - src[0], abs(400 - src[1])), eta(f), False, f); want = [w * r for w in want]
+                report(f"{name}, {' + '.join(kinds)}, {f:.0f} MHz", [whole(p["loss"], p["phase"], p["len"], f) for p in P if p["kinds"] == kinds and far(p["pts"][-2]) < .5], want)
+    # Level edge, field across it. Links drop Sionna's own single bends, so ask Sionna itself
+    S = raytrace.RayScene("roof"); tx, y = (400., 200., 50.), 470.
+    for f in FREQ:
+        S.link(f, at(tx), at((400., y, 1.5))); P = S.rt.PathSolver()(S.scene, max_depth=1, samples_per_src=int(4e6), refraction=False, diffraction=True); n = np.array(P.valid).size
+        a = (np.array(P.a[0]) + 1j * np.array(P.a[1])).reshape(-1, n)[0]; V = np.array(P.vertices).reshape(-1, n, 3)[0]; k = (np.array(P.interactions).reshape(-1, n)[0] == 8) & (abs(V[:, 1] - 420) < .1)
+        d = np.hypot(30, 220) + np.hypot(18.5, 50); report(f"roof edge, Sionna's own bend, {f:.0f} MHz", [whole(-20 * np.log10(abs(q)), np.angle(q), d, f) for q in a[k & (abs(a) > 0)]], [roof(f, tx, y, 420, 20)[0]])
+
 def main():
     reference()
     if sys.argv[1:] == ["ref"]: return
     for n, b in SCENES.items(): write(n, b)
-    import raytrace; raytrace.ROOT = BASE; t0 = time.time(); mean = lambda p: p.mean(1)
+    import raytrace; raytrace.ROOT = BASE; links(raytrace)
+    if sys.argv[1:] == ["links"]: return
+    t0 = time.time(); mean = lambda p: p.mean(1)
     def solve(S, f, tx):
         g, _ = S.coverage(f, dict(e=tx[0], n=tx[1], z=tx[2]), 1.5, samples=3e7); return 10 ** (-g.astype(float) / 10) * (4 * np.pi * f / C) ** 2
     def line(name, f, got, want, tol, note=""):

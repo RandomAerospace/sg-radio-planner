@@ -1,6 +1,6 @@
 ; Inno Setup 6.7. Run by packaging/build.ps1, which fills build\app first.
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.0.1"
 #endif
 #define App "SG Radio Planner"
 

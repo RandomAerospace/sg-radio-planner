@@ -24,7 +24,7 @@ Every standard, paper and dataset behind the radio model and the data-link numbe
 | ITU-R, 2025 | P.1411-13, short-range outdoor propagation, s. 4.3.1 | https://www.itu.int/rec/R-REC-P.1411 | `engine.js` `street1411` (path round buildings without ray tracing); `radio.js` `SIGMA` = 7 dB | read in source | V N |
 | ITU-R, 2021 | P.833-10, Attenuation in vegetation | https://www.itu.int/rec/R-REC-P.833 | `engine.js` `foliage` (limit below 100 MHz) | read in source | V N |
 | ITU-R, 2026 | P.372-18, Radio noise (Table 1, man-made noise) | https://www.itu.int/rec/R-REC-P.372 | `radio.js` `outside`, `noise` | read in source | V N |
-| ITU-R, 2023 | P.2109-2, Building entry loss | https://www.itu.int/rec/R-REC-P.2109 | `engine.js` `entryLoss` (horizontal term only) | read in source | V N |
+| ITU-R, 2023 | P.2109-2, Building entry loss | https://www.itu.int/rec/R-REC-P.2109 | `engine.js` `entryLoss` (median, traditional building) | read in source | V N |
 | ITU-R, 2025 | P.2040-4, Effects of building materials (concrete constants) | https://www.itu.int/rec/R-REC-P.2040 | `raytrace.py` wall material, `wedge_field` | not marked | V N |
 | ITU-R, 2019 | F.1336-5, Reference antenna patterns (recommends 2.1 and 4.1) | https://www.itu.int/rec/R-REC-F.1336 | `antenna.js` `omniLoss`, `beamLoss`; `raytrace.py` `pattern_loss` | not marked | V N |
 | ITU-R, 2019 (superseded by P.1407-8, 2021) | P.1407-7, Multipath parameters (mean delay, delay spread) | https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.1407-7-201908-S!!PDF-E.pdf ; current: https://www.itu.int/rec/R-REC-P.1407 | `phy.js` `channel` | read in source | V |
@@ -150,6 +150,6 @@ These are choices made in the code. No document listed above gives them.
 
 ## Known gaps between the sources and the code
 
-- `entryLoss` returns only P.2109's horizontal-path term (10.2 dB at 145 MHz, 11.4 dB at 435 MHz), although its comment calls it the median loss. The P.2109 median is about 14.1 and 13.9 dB, as `rf-sources.md` section 5 says.
+- `entryLoss` takes the elevation angle of the straight line between the stations. For signals that arrive over a roof or by a reflection the true angle differs. Below 80 MHz, outside the range of P.2109, the 80 MHz value is used.
 - `evalPath` adds the two side edges only when the main edge's v is above 0; the P.526-8 rule quoted in `rf-sources.md` uses v above -0.78.
 - `WORKFLOW.md` gives foliage as the smaller of two laws; `foliage` has a third limit below 100 MHz.

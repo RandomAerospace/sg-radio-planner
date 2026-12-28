@@ -63,12 +63,11 @@ def aimed_rays(n, origins, ant=None):
     return ray, sr if ant is None else sr * dr.power(10, -0.1 * pattern_loss(ant, ray.d, dr))
 
 
-def wedge_field(f_mhz, d, n0, nn, a, b, s1, s2, stock=False):
+def wedge_field(f_mhz, d, n0, nn, a, b, s1, s2):
     """Field bent round a building edge, for a source that gives exp(-jkr)/r in the open, without the phase of the way there.
     d edge direction, n0 and nn outward normals of its faces, a and b vectors from the edge to the two ends. UTD with the finite
-    conductivity form of Luebbers (1984), D = d1 + d2 + R0 d4 + Rn d3, waves polarised upright. Sionna 2.2.1 uses R0 (d1 - d4) + d2 - d3
-    (stock=True) while the source is less than 90 degrees from face 0 of a square corner. It was seen 2 to 6 dB too strong in shadow for low stations;
-    at other angles it is too weak.
+    conductivity form of Luebbers (1984), D = d1 + d2 + R0 d4 + Rn d3, waves polarised upright. Sionna 2.2.1 uses R0 (d1 - d4) + Rn (d2 - d3), which
+    was seen 2 to 6 dB too strong in shadow for low stations and too weak at other angles. _fix_wedge puts the form used here into Sionna too.
 
     @param f_mhz frequency in MHz
     @param d     unit direction of the edge
@@ -78,7 +77,6 @@ def wedge_field(f_mhz, d, n0, nn, a, b, s1, s2, stock=False):
     @param b     vector from the bend point to the receiver
     @param s1    length of the way from the source to the edge, m
     @param s2    length of the way from the edge to the receiver, m
-    @param stock True: the form Sionna 2.2.1 uses, needed only to divide it out again (RayScene._bend_fix)
     @return complex field, one per element. Free space would give 1 / r
     @see sionna_modifications"""
     import drjit as dr, mitsuba as mi
@@ -92,8 +90,31 @@ def wedge_field(f_mhz, d, n0, nn, a, b, s1, s2, stock=False):
     ## Reflection coefficient of a 0.25 m concrete slab at this angle from the face. Edges steeper than |d.z| = 0.7 count as upright (field along the edge), others as level
     def wall(angle): te, tm, _, _ = itu_coefficients_single_layer_slab(dr.maximum(sb * dr.sin(angle), 1e-4), eta, mi.Float(0.25), mi.Float(299.79 / f_mhz)); up = dr.abs(d.z) > 0.7; return mi.Complex2f(dr.select(up, te.real, tm.real), dr.select(up, te.imag, tm.imag))
     d1, d2, d3, d4 = term(ph - p0, 1), term(ph - p0, -1), term(ph + p0, 1), term(ph + p0, -1); R0 = wall(p0)
-    D = R0 * (d1 - d4) + d2 - d3 if stock else d1 + d2 + R0 * d4 + wall(n * dr.pi - ph) * d3
+    D = d1 + d2 + R0 * d4 + wall(n * dr.pi - ph) * d3
     return D * mi.Complex2f(-(0.5 ** 0.5), 0.5 ** 0.5) / (2 * n * float(np.sqrt(2 * np.pi * k)) * sb * dr.sqrt(s1 * s2 * (s1 + s2)))
+
+
+def _fix_wedge():
+    """Give Sionna's own bends, which links use together with reflections, the wedge formula of wedge_field
+
+    Changes how RadioMaterial._diffraction_matrix joins its four terms, for this process only. The installed package is not touched. In Sionna's
+    basis the first component lies across the edge (TM reflection) and the second along it (TE), and a wave that passes unchanged is -1.
+    @exception RuntimeError if the statement is not found exactly once, so another Sionna version cannot be patched by mistake
+    @see sionna_modifications"""
+    import inspect, textwrap
+    import sionna.rt  # noqa: F401
+    from sionna.rt.radio_materials import radio_material as m
+    if hasattr(m.RadioMaterial._diffraction_matrix, "luebbers"): return
+    src = textwrap.dedent(inspect.getsource(m.RadioMaterial._diffraction_matrix))
+    old = "    real = r_0_real_d14 + r_n_real_d23\n    imag = r_0_imag_d14 + r_n_imag_d23\n"
+    new = """    def wall(c): return [r * reduction for r in itu_coefficients_single_layer_slab(dr.maximum(c, 1e-4), eta, self._d, wavelength)[:2]]
+    (te_0, tm_0), (te_n, tm_n) = wall(-dr.dot(ki_local, n0_local)), wall(dr.dot(ko_local, nn_local))
+    across, along = -(d1 + d2 + tm_0 * d4 + tm_n * d3), -(d1 + d2 + te_0 * d4 + te_n * d3)
+    real, imag = mi.Matrix2f(across.real, 0, 0, along.real), mi.Matrix2f(across.imag, 0, 0, along.imag)
+"""
+    if src.count(old) != 1: raise RuntimeError("Sionna RT has changed: check the patches in raytrace.py")
+    names = dict(vars(m)); exec(src.replace(old, new), names)
+    m.RadioMaterial._diffraction_matrix = names["_diffraction_matrix"]; m.RadioMaterial._diffraction_matrix.luebbers = True
 
 
 def _load_solver():
@@ -248,7 +269,7 @@ class RayScene:
             s.edit(add=[rt.SceneObject(mi_mesh=self._mesh("buildings", v - off, f), name="buildings", radio_material=self.wall),
                         rt.SceneObject(mi_mesh=self._sheet(TERRAIN[win["step"]], 0.0), name="terrain", radio_material=self.ground)])
             s.tx_array = s.rx_array = rt.PlanarArray(num_rows=1, num_cols=1, pattern="iso", polarization="V")
-            self.sheets, self.solver = {}, _load_solver()(); self.last = (None, None)
+            _fix_wedge(); self.sheets, self.solver = {}, _load_solver()(); self.last = (None, None)
 
     def close(self):
         """Give the graphics memory back. The scene cannot be used afterwards"""
@@ -557,9 +578,9 @@ class RayScene:
         return float(loss)
 
     def _bends(self, f_mhz, tx, rx):
-        """Every single bend between two points: (bend point, complex field) for a source that gives exp(-jkr)/r
+        """Every single bend between two points: (bend point, complex field) for a source that gives 1/r
 
-        The field includes the phase of the whole way, unlike the path coefficients of Sionna.
+        The field leaves out the phase of the way, as Sionna's path coefficients do. The app adds it from the length (phy.js, impulse).
         @param f_mhz frequency in MHz
         @param tx    transmitter in scene coordinates
         @param rx    receiver in scene coordinates
@@ -572,26 +593,7 @@ class RayScene:
         out = W["n0"][k] + W["nn"][k]; away = q[k] + 0.05 * out / np.linalg.norm(out, axis=1)[:, None]; k = k[self._clear(np.broadcast_to(tx, away.shape), away) & self._clear(np.broadcast_to(rx, away.shape), away)]
         if not len(k): return []
         P = lambda x: mi.Vector3f(*[mi.Float(x[k, c].astype("f4")) for c in range(3)]); E = wedge_field(f_mhz, P(d), P(W["n0"]), P(W["nn"]), P(tx - q), P(rx - q), mi.Float(s1[k].astype("f4")), mi.Float(s2[k].astype("f4")))
-        E = (np.array(E.real) + 1j * np.array(E.imag)) * np.exp(-2j * np.pi * f_mhz / 299.79 * (s1 + s2)[k]); keep = abs(E) > 0.01 * abs(E).max(); return list(zip(q[k][keep], E[keep]))
-
-    def _bend_fix(self, f_mhz, bends):
-        """Sionna's wedge field against the right one, as a complex factor per bend: (point, vector back, vector on, length before, length after)
-
-        @param f_mhz frequency in MHz
-        @param bends list of such tuples
-        @return complex factors to multiply Sionna's path coefficients with. 1 where no known edge lies within 0.3 m
-        @see sionna_modifications"""
-        import mitsuba as mi
-        E = self.edges; out = np.ones(len(bends), complex); keep, k = [], []
-        for i, (q, *_) in enumerate(bends):
-            t = np.clip(np.einsum("ij,ij->i", q - E["o"], E["d"]), 0, E["L"]); d = np.linalg.norm(E["o"] + E["d"] * t[:, None] - q, axis=1); j = int(d.argmin())
-            if d[j] < 0.3: keep.append(i); k.append(j)
-        if not keep: return out
-        P = lambda a: mi.Vector3f(*[mi.Float(np.asarray(a, "f4")[:, c].copy()) for c in range(3)]); a, b, s1, s2 = (np.array([bends[i][c] for i in keep]) for c in (1, 2, 3, 4)); n0, nn, d = E["n0"][k].copy(), E["nn"][k].copy(), E["d"][k].copy()
-        turn = np.einsum("ij,ij->i", a, n0) < 0; n0[turn], nn[turn], d[turn] = nn[turn].copy(), n0[turn].copy(), -d[turn]; a = a / np.linalg.norm(a, axis=1)[:, None] * s1[:, None]; b = b / np.linalg.norm(b, axis=1)[:, None] * s2[:, None]
-        F = [np.array(e.real) + 1j * np.array(e.imag) for e in (wedge_field(f_mhz, P(d), P(n0), P(nn), P(a), P(b), mi.Float(s1.astype("f4")), mi.Float(s2.astype("f4")), stock=x) for x in (False, True))]
-        with np.errstate(all="ignore"): g = F[0] / F[1]
-        out[keep] = np.where(np.isfinite(g) & (abs(g) > 1e-4), g, 1); return out
+        E = np.array(E.real) + 1j * np.array(E.imag); keep = abs(E) > 0.01 * abs(E).max(); return list(zip(q[k][keep], E[keep]))
 
     def link(self, f_mhz, tx, rx, depth=5, samples=4e6):
         """Individual rays between two stations, strongest first, with foliage metres along each
@@ -602,7 +604,7 @@ class RayScene:
         @param rx      station {e, n, z}
         @param depth   most interactions on a path
         @param samples rays launched to find paths
-        @return {"paths": up to 40 of {loss dB, phase rad, kinds, len m, foliage m, pts [[e, n, z], ...]}, "ms": time taken}
+        @return {"paths": up to 40 of {loss dB, phase rad without that of the length, kinds, len m, foliage m, pts [[e, n, z], ...]}, "ms": time taken}
         @see sionna_modifications"""
         with self.lock:
             t0 = time.time(); self._tune(f_mhz); self._place(tx, rx)
@@ -610,12 +612,7 @@ class RayScene:
             a = np.array(P.a[0]) + 1j * np.array(P.a[1]); ok = np.array(P.valid).reshape(-1)
             n = ok.size
             a = a.reshape(-1, n)[0] if n else np.zeros(0, complex); V = np.array(P.vertices).reshape(-1, n, 3) if n else np.zeros((0, 0, 3)); I = np.array(P.interactions).reshape(-1, n) if n else np.zeros((0, 0), int)
-        s, e = np.array(self.pos(tx)), np.array(self.pos(rx)); paths, bent, bends = [], [], []
-        for i in np.flatnonzero(ok & (abs(a) > 0)):
-            pts = [s] + [V[d, i] for d, k in enumerate(I[:, i]) if k != 0] + [e]; at = [j + 1 for j, k in enumerate(k for k in I[:, i] if k != 0) if k == 8]
-            if len(at) == 1: j = at[0]; seg = [np.linalg.norm(q - p) for p, q in zip(pts[:-1], pts[1:])]; bent.append(i); bends.append((pts[j], pts[j - 1] - pts[j], pts[j + 1] - pts[j], sum(seg[:j]), sum(seg[j:])))
-        if bent:
-            with self.lock: a[bent] *= self._bend_fix(f_mhz, bends)
+        s, e = np.array(self.pos(tx)), np.array(self.pos(rx)); paths = []
         ## One path as the app gets it, with points back in SVY21 metres and heights above sea level
         def path(loss, phase, kinds, pts): return {"loss": loss, "phase": phase, "kinds": kinds, "len": float(sum(np.linalg.norm(q - p) for p, q in zip(pts[:-1], pts[1:]))), "foliage": round(self._foliage_m(pts), 1),
             "pts": [[round(float(p[0]) + self.e0, 1), round(float(p[1]) + self.n0, 1), round(float(p[2]), 1)] for p in self.unbow(np.array(pts, float))]}

@@ -1,6 +1,6 @@
 # doxygen Doxyfile   -> build/docs/html
 PROJECT_NAME           = "SG Radio Planner"
-PROJECT_NUMBER         = 1.0.0
+PROJECT_NUMBER         = 1.0.1
 PROJECT_BRIEF          = "Radio coverage planner for Singapore"
 OUTPUT_DIRECTORY       = build/docs
 INPUT                  = README.md THIRD_PARTY.md docs gnuradio raytrace.py server.py desktop.pyw pipeline app/js tests data/phy/sources.md

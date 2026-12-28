@@ -7,7 +7,7 @@ The desktop app and local site open Singapore by default. Select **Map layers â†
 uv sync
 uv run python server.py          # then open http://localhost:8317
 ```
-The map is not in the repository. Unpack `sg-radio-planner-map-1.0.0.zip` from the release page here first, or build it as described in [base-map.md](base-map.md).
+The map is not in the repository. Unpack `sg-radio-planner-map-1.0.1.zip` from the release page here first, or build it as described in [base-map.md](base-map.md).
 Needs an NVIDIA GPU for ray tracing. Without one the app still works on the path-profile engine and says so.
 Internet is needed for OneMap tiles and satellite orbits (orbits are cached in data/cache).
 
@@ -139,7 +139,7 @@ Press Export channel, then `gnuradio\run.cmd python gnuradio\dvbs2_link.py --bes
 ## Verification results (pilot, 27 Dec 2026)
 | Check | Result |
 |---|---|
-| Engine physics (33 tests), link numbers (19 tests) | see tests/engine.test.mjs, all pass |
+| Engine physics (36 tests), link numbers (21 tests) | see tests/engine.test.mjs, all pass |
 | Bent paths vs a separate reference (`tests/ray_truth.py`), 4 bands | within 0.2 dB for single bends and street canyons; two blocks in a row read 4 dB weak. Solver and reference share the wedge formula, which itself is within 1.3 dB rms of a full-wave simulation at 145.5 MHz in shadow |
 | Quick / dense pass, undecided spots within 3 dB of 1.6 billion rays (`tests/rays.py`) | A 87 / 97%, B 97 / 98%, C 98 / 100%, in 1.3-3.0 s / 5-10 s. Shows convergence, not truth |
 | Antenna patterns | total power within 2.5 dB of the stated gain; 12 dBi beam 20 dB down behind |
@@ -156,8 +156,6 @@ Press Export channel, then `gnuradio\run.cmd python gnuradio\dvbs2_link.py --bes
 
 ### Weak spots, worst first
 1. No field calibration.
-1. **Indoor stations look about 2.5 to 4 dB too good.** `entryLoss` in app/js/engine.js returns only the horizontal term of P.2109 (10.2 dB at 145 MHz, 11.4 dB at 435 MHz). The median of the full formula is about 14.1 and 13.9 dB.
-1. **Echo phase of single bends is counted twice.** `_bends` in raytrace.py includes the path-length phase and `impulse` in app/js/phy.js adds it again. This changes the echo pattern of data links in the Performance tab. Loss and map colours are not affected.
 1. Mostly reflected spots at 5.8 GHz read about 6 dB too strong on the map: walls count as endless there.
 1. The GNU Radio Wi-Fi script stalled twice, cause unknown. Stop it and run it again.
 2. 3,207 of 8,527 buildings, mostly small, still have a default height. They are sand-coloured on the map.

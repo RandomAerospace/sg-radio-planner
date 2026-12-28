@@ -7,6 +7,7 @@ It is written against the code. Stock file names and line numbers are those of t
 
 - The installed Sionna package is never edited. One file, `radio_map_solver.py`, is read at run time, changed in two places, and saved as a separate copy in `data/rt/_radio_map_solver_patched.py`. The planner loads that copy.
 - That patched solver computes reflections only.
+- For single links, one method of Sionna's `RadioMaterial` class, the wedge matrix, is replaced in memory by a copy with our formula.
 - The direct ray and every single bend round a building edge are computed by our own code, outside Sionna's solvers. That code uses Sionna's scene, its ray tests and some of its math functions.
 - No on-air measurement has been compared with any of this.
 
@@ -14,7 +15,7 @@ It is written against the code. Stock file names and line numbers are those of t
 
 Kinds of change:
 
-- **(a)** source patch, made at run time, to a copy of the solver
+- **(a)** source patch, made at run time, to a copy of Sionna's code
 - **(b)** a replacement computed outside Sionna's solvers
 - **(c)** a correction applied to Sionna's result
 - **(d)** only a setting or input of the public API
@@ -27,14 +28,16 @@ Kinds of change:
 | Single bends on maps | Edges found by rays, then random points on edges and random directions | Every candidate edge listed from the mesh, bend point from geometry | Nothing is left to chance | `find_edges`, `RayScene._seen_edges`, `RayScene.exact` | b |
 | Wedge formula | `R0 (d1 - d4) + Rn (d2 - d3)` | `d1 + d2 + R0 d4 + Rn d3` (Luebbers) | Stock form is off by several dB in shadow, see section 5 | `wedge_field` | b |
 | Single bends on links | Edges found by rays | All visible edges solved directly. Sionna's own single bends are dropped | Sionna misses some edges | `RayScene._bends`, `RayScene.link` | b |
-| Bends combined with reflections on links | Stock wedge formula | Sionna's coefficient times (our formula / stock formula) | Same formula for all bends | `RayScene._bend_fix` | c |
+| Bends combined with reflections on links | Stock wedge formula | The same Luebbers formula, inside Sionna's own wedge matrix | Same formula for all bends | `_fix_wedge` | a |
 | Small walls on links | A wall reflects like an endless mirror | Extra loss when the wall is shorter than the Fresnel zone | A low wall far away returns little | `RayScene._finite_wall_loss` | c |
 | Solver switches | Direct ray, reflection and refraction on, diffraction off, depth 3 | Coverage: reflection only, depth 8 or 4 | The rest is computed elsewhere | `RayScene.coverage` | d |
 | Curved earth | Flat x, y, z | All vertices moved onto a 4/3 earth before the mesh is built | Horizon and hills at long range | `RayScene.bow` | d |
 | Ground | Reflects like any material | A material with no reflection | Powers are added without phase, so ground reflection would add up to 3 dB where low antennas lose | `RayScene.__init__` | d |
 | Concrete | ITU presets, defined from 1 GHz | Constants set by hand, used from 100 MHz | Presets raise an error below 1 GHz | `RayScene.__init__`, `RayScene._tune` | d |
 
-## 2. The source patch
+## 2. The source patches
+
+### The coverage solver
 
 `_load_solver` does this once per scene:
 
@@ -72,6 +75,23 @@ This is the complete difference, from `diff -u --strip-trailing-cr` on the two f
 ```
 
 On Windows a plain `diff` marks every line, because the copy is written with Windows line endings. The option above ignores that.
+
+### The wedge matrix for links
+
+`_fix_wedge` does the same with one method, `RadioMaterial._diffraction_matrix`. The changed copy exists only in memory, for this process. The two lines that join the four terms are replaced:
+
+```diff
+-        real = r_0_real_d14 + r_n_real_d23
+-        imag = r_0_imag_d14 + r_n_imag_d23
++        def wall(c): return [r * reduction for r in itu_coefficients_single_layer_slab(dr.maximum(c, 1e-4), eta, self._d, wavelength)[:2]]
++        (te_0, tm_0), (te_n, tm_n) = wall(-dr.dot(ki_local, n0_local)), wall(dr.dot(ko_local, nn_local))
++        across, along = -(d1 + d2 + tm_0 * d4 + tm_n * d3), -(d1 + d2 + te_0 * d4 + te_n * d3)
++        real, imag = mi.Matrix2f(across.real, 0, 0, along.real), mi.Matrix2f(across.imag, 0, 0, along.imag)
+```
+
+`across` is the field across the edge (TM reflection), `along` the field along it (TE). Sionna's own angles, terms and changes of basis stay. The minus sign belongs to that basis: a wave that passes unchanged is -1 there. Mixing of the two by slanted rays is left out, as in `wedge_field`.
+
+Version 1.0.0 multiplied Sionna's result by a ratio of two formulas instead. That ratio was wrong where the station saw both faces of a corner.
 
 ## 3. Rays aimed at the horizon
 
@@ -236,7 +256,7 @@ stock 2.2.1:          D = R0 (d1 - d4) + Rn (d2 - d3)
 D = R0 (d1 - d4) + d2 - d3
 ```
 
-  This is what `wedge_field(..., stock=True)` computes. We checked it with a separate rewrite of the stock matrix in numpy. It agrees exactly for rays square to the edge, and within 2% at a 60 degree angle to the edge.
+  We checked this short form with a separate rewrite of the stock matrix in numpy. It agrees exactly for rays square to the edge, and within 2% at a 60 degree angle to the edge.
 
 **Why we call the stock form wrong.** The `R0` part has the opposite sign from what the reflected ray needs. The bent field must cancel the jump where the reflected ray ends. That needs `+R0 d4`. The stock form has `-R0 d4`.
 In a check with a metal corner (145.5 MHz, `phi0` = 40 degrees, both legs 200 m), the total field just before and after that line was, relative to the direct field at 400 m:
@@ -250,7 +270,7 @@ Sionna's documentation describes its form as following a heuristic by Hashimoto 
 
 **How large is the difference?** It goes both ways:
 
-- Low station (roof example 8 degrees, corner example 14 degrees from the face): the stock solver was seen 1.9 to 5.6 dB too strong in shadow. `stock=True` reproduces those values within 0.3 dB.
+- Low station (roof example 8 degrees, corner example 14 degrees from the face): the stock solver was seen 1.9 to 5.6 dB too strong in shadow. The short form above reproduces those values within 0.3 dB.
 - Higher angles, field across the edge (a roof line with vertical polarisation): the stock form is typically about 5 dB too weak for stations 15 to 45 degrees from the face.
 - Against a full-wave solution of a concrete corner at 145.5 MHz (48 points at least 5 degrees into the shadow, station at 14 and 35 degrees): Luebbers form 1.3 dB rms, average +0.7 dB. Stock form 5.2 dB rms, average -1.5 dB. The script and data of that solution are not part of this repository.
 
@@ -278,7 +298,7 @@ Neither the lattice nor single-material mirror reflection involves chance, so a 
 
 ## 7. Single links
 
-`RayScene.link` lists separate rays between two stations. It uses the stock `PathSolver`, not patched:
+`RayScene.link` lists separate rays between two stations. It uses the stock `PathSolver`, with the wedge matrix of the wall material replaced (`_fix_wedge`, below):
 
 ```text
 max_depth=5, samples_per_src=4e6, refraction=False, diffraction=True, everything else default
@@ -286,7 +306,7 @@ max_depth=5, samples_per_src=4e6, refraction=False, diffraction=True, everything
 
 Then:
 
-1. **`_bend_fix`** multiplies each path that has exactly one bend by (our wedge field / stock wedge field). The legs are the full path lengths before and after the bend, as in Sionna. Paths whose bend is not within 0.3 m of a known edge are left alone.
+1. **`_fix_wedge`**, once per program start, has already given Sionna's wedge matrix our formula, so paths that combine a bend with reflections come out right.
 2. **`_bends`** solves every single bend over the visible edges. Bends below 1% of the strongest field are dropped. These replace Sionna's own single bends, which are thrown away.
 3. **`_finite_wall_loss`** adds loss to the other paths, per reflection or bend:
 
@@ -296,7 +316,7 @@ loss = max(0, -20 log10( sqrt(2) H / sqrt(wavelength d1 d2 / (d1 + d2)) ))
 
 `H` is the tallest building height within two grid cells of the point, at least 3 m. `d1` and `d2` are the path lengths before and after it. Bends within 1.5 m of the roof, or above it, are not charged, because roof edges are long. Width is not checked. The separately solved single bends are not charged.
 
-The 40 strongest paths are returned, each with loss, phase, length and metres of foliage.
+The 40 strongest paths are returned, each with loss, phase, length and metres of foliage. The phase leaves out the length of the way for every path, as Sionna does. The app adds it once, from the length ([app/js/phy.js](../app/js/phy.js), `impulse`).
 
 ## 8. How rays join the path profile
 
@@ -346,7 +366,7 @@ These are the ITU-R P.2040 concrete values, listed in stock `radio_materials/itu
 3. **Walls are perfect mirrors with no diffuse scatter.** Reflections are too strong where balconies and rough faces break them up, more so at high frequency.
 4. **On maps, walls are endless mirrors within their outline.** The finite-wall correction exists only for links. Map spots reached mainly by reflection can read too strong.
 5. **Ground does not reflect.** Its effect comes from the plane-earth term. The ripple of the two-ray pattern close to a station is not shown.
-6. **Nothing passes through buildings.** Refraction is off. Indoor spots get a fixed entry loss instead.
+6. **Nothing passes through buildings.** Refraction is off. Indoor spots get the median entry loss of ITU-R P.2109 instead.
 7. **At most one bend per ray path, only over building edges.** Paths over several roofs, or bent over hills, depend on the path profile alone.
 8. **Bend and reflection together are missing from maps.** Links include them. Maps can miss light in side streets.
 9. **Powers are added, except the direct ray and one near bend.** Maps show an average, not fading. Real signals vary by several dB within metres.
@@ -364,6 +384,7 @@ The numbers below are copied from [WORKFLOW.md](WORKFLOW.md), dated 27 December 
 | Check | Result |
 |---|---|
 | Bent paths against a separate reference ([tests/ray_truth.py](../tests/ray_truth.py)), 4 bands | Within 0.2 dB for single bends and street canyons. Two blocks in a row read 4 dB weak |
+| Bent arrivals on single links, alone and after a reflection, amplitude and phase, 4 bands (28 December 2026, version 1.0.1) | Level within 0.1 dB, phase within 5 degrees. Version 1.0.0 was up to 17 dB too weak where the station sees both faces of a corner |
 | The wedge formula against a full-wave simulation, 145.5 MHz, in shadow | Within 1.3 dB rms |
 | Quick / dense pass, undecided spots within 3 dB of 1.6 billion rays ([tests/rays.py](../tests/rays.py)) | Station A 87 / 97%, B 97 / 98%, C 98 / 100%, in 1.3-3.0 s / 5-10 s |
 | Map against single links ([tests/ray_bias.py](../tests/ray_bias.py)), 145.5 / 2437 / 5800 MHz, spots direct or bent | Median -0.9 / -0.1 / -0.2 dB, strongest tenth under 1 dB |
@@ -388,8 +409,7 @@ A positive value in the map-against-links rows means that the map is stronger.
 
 - Mostly reflected spots at 5.8 GHz read about 6 dB too strong on the map.
 - Two blocks in a row read about 4 dB weak with rays alone.
-- `_bend_fix` divides by the stock formula in its short form. That form matches the stock matrix only when the source is less than 90 degrees from face 0 of a square corner. If the source side sees both faces of the corner, the factor is wrong. In a sweep of angles there, the short form was typically 6 dB away from the stock matrix, and more than 14 dB in one case out of ten. This concerns only link paths that combine one bend with reflections.
-- The phase of single bends in link results includes the whole path length. The phase of all other paths does not, because Sionna's path coefficients leave it out. The app then adds the path-length phase to every path ([app/js/phy.js](../app/js/phy.js), `impulse`), so single bends get it twice. Losses, map colours and power sums are not affected. The echo pattern of a data link, which depends on relative phase, is.
+- Where the station sees both faces of a corner, either face may count as face 0. The formula gives slightly different fields for the two choices away from the shadow edges.
 
 ## 12. Moving to a newer Sionna version
 
@@ -398,7 +418,7 @@ A positive value in the map-against-links rows means that the map is stronger.
 1. Update the lock file and install.
 2. Start the planner. If it stops with "Sionna RT has changed", open the new `radio_map_solver.py`, find where rays are launched and where `solid_angle` is first set, and correct the two strings in `_load_solver`.
 3. Even if the patch still fits, read the new solver. Check that `solid_angle` is still used only as the weight in `add_paths` and for diffuse reflection, and that no line between the two patched places needs the old value.
-4. Compare `_diffraction_matrix` in `radio_material.py` with section 5. If the formula was changed, `wedge_field(..., stock=True)` must follow it. If it now equals the Luebbers form, remove `_bend_fix`. **Nothing in the code detects this change.**
+4. Compare `_diffraction_matrix` in `radio_material.py` with section 5. If the statement that joins the four terms has changed, the planner stops with the same message. If Sionna now uses the Luebbers form, remove `_fix_wedge`.
 5. Check the names imported from `sionna.rt.utils`: `fibonacci_lattice`, `cot_times_f_utd`, `itu_coefficients_single_layer_slab`, `spawn_ray_to`, `wedges.WedgeGeometry`, and `scene_utils.extend_scene_with_mesh`.
 6. Check that interaction codes are still 1 reflection, 2 scatter, 4 refraction, 8 diffraction, and that `Paths.a` still leaves out the path-length phase.
 7. Run the diff of section 2, then `tests/ray_truth.py`, `tests/rays.py`, `tests/ray_bias.py` and `tests/far.py`, one at a time, on a machine with an NVIDIA GPU.

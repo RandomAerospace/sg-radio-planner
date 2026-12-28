@@ -1,7 +1,7 @@
 <# Builds the documentation, the installer and the map download into dist\.
    Needs uv, Doxygen 1.18, Inno Setup 6.7 and a finished map: app\data and data\rt under -Map (default: this folder).
      powershell -ExecutionPolicy Bypass -File packaging\build.ps1 [-Map D:\map] [-Doxygen path] [-Iscc path] #>
-param([string]$Map, [string]$Doxygen = 'doxygen', [string]$Iscc = 'ISCC', [string]$Version = '1.0.0')
+param([string]$Map, [string]$Doxygen = 'doxygen', [string]$Iscc = 'ISCC', [string]$Version = '1.0.1')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; if (-not $Map) { $Map = $root }
 $app = "$root\build\app"; $py = "$app\python"; $regions = 'singapore', 'boonlay'
@@ -50,6 +50,6 @@ Invoke-Checked 'Inno Setup' { & $Iscc /Q "/DVersion=$Version" "$PSScriptRoot\ins
 
 # Downloads besides the installer: the map for source users (with footprints, as the ODbL asks) and the documentation
 Invoke-Checked 'zip' { & "$py\python.exe" -B "$PSScriptRoot\zips.py" $root $Map $Version }
-$sums = Get-ChildItem "$root\dist" -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)`n" }
+$sums = Get-ChildItem "$root\dist" -File -Filter "*-$Version.*" | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)`n" }
 [IO.File]::WriteAllText("$root\dist\SHA256SUMS.txt", -join $sums)  # LF only: sha256sum -c rejects CRLF
 Get-Content "$root\dist\SHA256SUMS.txt"

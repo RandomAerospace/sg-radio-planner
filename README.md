@@ -12,7 +12,7 @@ A radio coverage planner for Singapore. Place stations on a 3D map of the island
 
 ## Install (Windows 10 or 11, 64-bit)
 
-1. Download `SG-Radio-Planner-Setup-1.0.0.exe` from [Releases](https://github.com/RandomAerospace/sg-radio-planner/releases).
+1. Download `SG-Radio-Planner-Setup-1.0.1.exe` from [Releases](https://github.com/RandomAerospace/sg-radio-planner/releases).
 2. Run it. It installs for your user only and needs no administrator rights. The file is not code-signed, so Windows SmartScreen may warn you: compare its SHA-256 with the one on the release page, then choose **More info**, **Run anyway**.
 3. Start **SG Radio Planner** from the Start menu.
 
@@ -47,7 +47,7 @@ cd sg-radio-planner
 uv sync
 ```
 
-Unpack `sg-radio-planner-map-1.0.0.zip` from the release page into this folder, or build the map yourself as described in [base-map.md](docs/base-map.md). Then run `uv run python server.py` and open http://localhost:8317.
+Unpack `sg-radio-planner-map-1.0.1.zip` from the release page into this folder, or build the map yourself as described in [base-map.md](docs/base-map.md). Then run `uv run python server.py` and open http://localhost:8317.
 
 To build the installer and the documentation, see [packaging/build.ps1](https://github.com/RandomAerospace/sg-radio-planner/blob/main/packaging/build.ps1).
 

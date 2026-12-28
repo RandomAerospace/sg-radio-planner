@@ -41,8 +41,9 @@ export const minHeight = f => {
   const lam = 299.79 / f, eps = 15, sig = 0.005;
   return lam / (2 * Math.PI) * ((eps + 1) ** 2 + (60 * lam * sig) ** 2) ** 0.25;
 };
-/** ITU-R P.2109 median building entry loss, traditional construction */
-export const entryLoss = f => { const l = Math.log10(Math.max(f, 80) / 1000); return 12.64 + 3.72 * l + 0.96 * l * l; };
+/** ITU-R P.2109-2 median building entry loss, traditional construction. el: how steeply the path meets the building, degrees from level, either sign */
+export const entryLoss = (f, el = 0) => { const l = Math.log10(Math.max(f, 80) / 1000), A = 12.64 + 3.72 * l + 0.96 * l * l + 0.212 * Math.abs(el), B = 9.1 - 3 * l; return 10 * Math.log10(10 ** (A / 10) + 10 ** (B / 10) + 10 ** -0.3); };
+const steep = (dz, D) => Math.atan2(dz, D) * 180 / Math.PI;
 /** ITU-R P.1411 site-general NLoS (both ends in the street, high-rise) */
 export const street1411 = (f, d) => 9.5 + 45 * Math.log10(f) + 40 * Math.log10(Math.max(d, 20) / 1000) + 2.3;
 
@@ -120,7 +121,7 @@ export function evalPath(g, f, a, b, o) {
   const d3 = Math.hypot(D, a.z - b.z), fs = fspl(f, d3);
   const pe = 40 * Math.log10(d3) - 10 * Math.log10((ha * ha + h0 * h0) * (hb * hb + h0 * h0));
   o.d = D; o.n = n; o.ds = ds; o.fs = fs; o.ground = Math.max(0, pe - fs); o.diff = diff; o.dfol = fol;
-  o.veg = foliage(f, fol); o.entry = (a.indoor ? entryLoss(f) : 0) + (b.indoor ? entryLoss(f) : 0);
+  o.veg = foliage(f, fol); o.entry = a.indoor || b.indoor ? (a.indoor + b.indoor) * entryLoss(f, steep(b.z - a.z, D)) : 0;
   o.edge = bent ? p : -1; o.v = vp;
   const byBuilding = p > 0 && H[p] > G[p] + 0.5;
   o.blocker = diff > 6 ? (byBuilding ? 1 : 2) : 0;
@@ -228,7 +229,7 @@ export function sweep(g, f, st, rxHeight, stride, part, parts, out) {
   const far = Math.ceil(Math.max(a.x, w - a.x, a.y, h - a.y) * 2 / stride), LEN = Math.ceil(Math.hypot(w, h)) + 80, B = Math.ceil(LEN / 8) + 8, C = Math.ceil(B / 8) + 1;
   const F = n => new Float32Array(n), Hs = F(LEN), Gs = F(LEN), Ts = F(LEN), Us = F(LEN), IX = new Int32Array(LEN), sum = new Float64Array(LEN + 1);
   const h8 = F(B), h64 = F(C), n8 = new Uint8Array(B), n64 = new Uint8Array(C), t8 = F(B), t64 = F(C), l8 = F(B), l64 = F(C), u8 = F(B), u64 = F(C); // block maxima of solid tops; count, highest and lowest crown top, highest crown base
-  const h0 = minHeight(f), h02 = h0 * h0, wall = entryLoss(f), jOf = q => q > 0 ? J(Math.sqrt(q)) : J(-Math.sqrt(-q));
+  const h0 = minHeight(f), h02 = h0 * h0, jOf = q => q > 0 ? J(Math.sqrt(q)) : J(-Math.sqrt(-q));
   let bi = -1, X = 0, sX = 0, zs = 0, k = 0, xe = 0, best = 0;
   const score = (z, j) => { const x = Math.min(j, xe - 1) - sX, L = xe - sX, c = z - zs - k * (j - sX), u = x / L; return c * Math.abs(c) / (u * (1 - u)); };
   const top = (hm, j0, j1) => { // the most any sample of j0..j1 can score
@@ -306,7 +307,7 @@ export function sweep(g, f, st, rxHeight, stride, part, parts, out) {
         if (can[i] > 0 && bz < gnd + can[i] / 10 && bz >= (cb ? gnd + Math.abs(cb[i]) / 10 : -1e9)) fol++;
         fol = Math.min(fol * cell * x / (last + 1), D);
         const mean = (sum[last + 1] + gnd) / (last + 2) + D * D / (12 * RE), ha = Math.max(a.agl, a.z - mean), hb = Math.max(rxHeight, bz - mean), d3 = Math.hypot(D, a.z - bz), fs = fspl(f, d3);
-        const pe = 40 * Math.log10(d3) - 10 * Math.log10((ha * ha + h02) * (hb * hb + h02)), ground = Math.max(0, pe - fs), veg = foliage(f, fol), entry = (a.indoor ? wall : 0) + (indoor ? wall : 0);
+        const pe = 40 * Math.log10(d3) - 10 * Math.log10((ha * ha + h02) * (hb * hb + h02)), ground = Math.max(0, pe - fs), veg = foliage(f, fol), entry = a.indoor || indoor ? (a.indoor + indoor) * entryLoss(f, steep(bz - a.z, D)) : 0;
         let pat = 0; if (a.ant) { const E = (bx - a.x) * cell, N = (a.y - by) * cell; pat = patternLoss(a.ant, ...toward(E, N, bent ? (hp + p * cell * D / R2 - a.z) * D / (p * cell) : bz - a.z - bulge), f); }
         const loss = fs + ground + diff + veg + entry + pat;
         out.loss[o] = loss; out.adders[o] = ground + veg + entry; out.best[o] = diff > 6 && byB ? Math.min(loss, street1411(f, d3) + veg + entry + pat) : loss;
