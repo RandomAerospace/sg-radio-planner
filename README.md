@@ -51,6 +51,41 @@ Unpack `sg-radio-planner-map-1.0.1.zip` from the release page into this folder, 
 
 To build the installer and the documentation, see [packaging/build.ps1](https://github.com/RandomAerospace/sg-radio-planner/blob/main/packaging/build.ps1).
 
+## AI token usage during development
+
+From 27 to 29 December 2026 (Singapore time), local development logs recorded **242,407,082 tokens** across 55 sessions, including delegated work. These figures describe the work of building SG Radio Planner. They exclude the audit itself.
+
+| Provider | Tokens | Share |
+| --- | ---: | ---: |
+| Claude Code | 152,398,433 | 62.9% |
+| Antigravity | 62,337,941 | 25.7% |
+| Codex | 27,670,708 | 11.4% |
+
+<details>
+<summary>Breakdown by model and token type</summary>
+
+| Model | Tokens | Share |
+| --- | ---: | ---: |
+| claude-opus-5-6 | 124,867,460 | 51.5% |
+| gemini-4-neon | 60,706,354 | 25.0% |
+| gpt-6.3-astra | 27,670,708 | 11.4% |
+| claude-sonnet-5-6 | 27,197,496 | 11.2% |
+| gemini-4-carbon | 1,631,587 | 0.7% |
+| claude-haiku-5-5 | 333,477 | 0.1% |
+
+| Token type | Tokens | Share |
+| --- | ---: | ---: |
+| Uncached input excluding cache writes | 2,909,127 | 1.20% |
+| Cache reads | 230,011,058 | 94.89% |
+| Cache writes | 7,442,291 | 3.07% |
+| Output including reasoning | 2,044,606 | 0.84% |
+
+Cache reads accounted for 94.89% of the total. Token counts include repeated use of cached context, so they do not directly measure cost.
+
+The audit counted each Claude and Antigravity request once and used the final cumulative counters for each Codex session. One additional Codex session had no recorded usage and was excluded.
+
+</details>
+
 ## Licences
 
 - **Code:** [MIT](https://github.com/RandomAerospace/sg-radio-planner/blob/main/LICENSE), except `gnuradio/blocks/wifi_phy_hier.*`, which is GPL-3.0 (generated from gr-ieee802-11 by Bastian Bloessl).
