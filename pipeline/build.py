@@ -7,7 +7,7 @@
 Usage: uv run python pipeline/build.py --region boonlay
 Every step is region-agnostic; adding an area means adding a box to regions.json. Grids are made in blocks by a few
 processes and written to memory-mapped files, so the island needs no more memory than a town. Format: docs/ISLAND.md."""
-import argparse, collections, csv, json, os, pathlib, re, shutil, time
+import argparse, collections, csv, gzip, json, os, pathlib, re, shutil, time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import rasterio, shapely
@@ -99,12 +99,14 @@ def load_buildings(raw, shared):
     """! @brief Merge OSM and HDB footprints and give every building a height and a source for it.
 
     Order of the height rules: HDB storeys, OSM height, OSM floors, default by use. Mapped parts may then replace an
-    outline, satellite rules may replace a default, and a photo-checked height replaces anything.
-    Uses the globals BOX, FIX and CHECKED, which main() sets.
+    outline, satellite rules may replace a default, CV_CONFIRMED multi-source fusion and street-level CV
+    (cv_levels, cv_fused, fused) may replace a guess or satellite estimate on solid buildings, and a manually
+    photo-checked height replaces anything.
+    Uses the globals BOX, FIX, CHECKED and CV_CONFIRMED, which main() sets.
     @param raw Folder data/raw/REGION.
     @param shared Folder data/raw/shared with the island-wide HDB files.
     @return (list of building dicts, dict of QA counts). Keys used later: o id, g footprint, h height in m, src height
-    source, lv floors, kind use, thin sheet roof, name, ok photo-checked."""
+    source, lv floors, kind use, thin sheet roof, name, ok photo-confirmed."""
     floors, qa = {}, collections.Counter()
     for r in csv.DictReader(open(shared / "hdb_property.csv", encoding="utf-8")):
         floors[r["blk_no"].strip().upper(), norm(r["street"])] = (int(r["max_floor_lvl"]), r["multistorey_carpark"] == "Y" and r["residential"] != "Y")
@@ -194,7 +196,17 @@ def load_buildings(raw, shared):
             if not r or not np.isfinite(sat[i]) or ("curve" in r and (b["kind"] in ("hut", "shed", "service", "storage_tank") or sat[i] < r["curve"][0][0])): continue
             b["h"], b["src"] = float(np.clip(np.interp(sat[i], *zip(*r["curve"])) if "curve" in r else r["a"] + r["b"] * sat[i], 3, 120)), "satellite"
     for b in out:
-        q = CHECKED.get(b["o"]); b["ok"] = bool(q)
+        b["ok"] = False
+        if b["thin"]: continue
+        cv = CV_CONFIRMED.get(b["o"])
+        if not cv: continue
+        if cv.get("h") is not None and b["src"] in ("guess", "satellite"):
+            b["h"], b["src"] = float(np.clip(cv["h"], 2.5, 300)), cv.get("s", "fused")
+            if cv.get("l") is not None: b["lv"] = int(cv["l"])
+        if cv.get("c"): b["ok"] = True
+    for b in out:
+        q = CHECKED.get(b["o"])
+        if q: b["ok"] = True
         if q and q.get("h"): b["h"], b["src"] = q["h"], "photo"
     for b in out: qa["height_" + b["src"]] += 1
     d = np.array(diffs)
@@ -203,6 +215,7 @@ def load_buildings(raw, shared):
 
 
 CHECKED = {}  # building id -> what several street photos showed (pipeline/check_patch.py)
+CV_CONFIRMED = {}  # building id -> CV level-counting + multi-source fusion (pipeline/cv_confirm.py)
 BIG = 1200  # m2: large sheds and flats, against houses and small sheds
 # Corrections learned by pipeline/verify_heights.py; these are the values before any photo check
 FIX = {"hdb_add": 2.0, "floors_scale": 1.0}
@@ -312,7 +325,7 @@ def new(rt, name, shp, t): np.lib.format.open_memmap(rt / f"{name}.npy", "w+", t
 def load_trees(raw):
     """! @brief Street and park trees, one by one, with species and a height band.
 
-    The file trees.csv is optional. The released map was built without it. Trees under 4 m are dropped.
+    The file trees.csv is optional. The candidate includes it. Redistribution rights remain unverified. Trees under 4 m are dropped.
     @param raw Folder data/raw/REGION.
     @return Array n x 5, lowest tree first: e, n, crown radius, clear trunk, height."""
     T = []
@@ -497,12 +510,15 @@ def built(region):
 
 def main():
     """! @brief Build one region from the command line: grids, mesh, tiles, lists, boundary, basemap images and meta.json."""
-    global BOX, FIX, CHECKED
+    global BOX, FIX, CHECKED, CV_CONFIRMED
     ap = argparse.ArgumentParser(); ap.add_argument("--region", default="boonlay"); ap.add_argument("--workers", type=int, default=4); a = ap.parse_args(); t0 = time.time()
     reg = json.load(open(ROOT / "pipeline/regions.json"))[a.region]; say = lambda s: print(f"{time.time() - t0:6.0f} s  {s}", flush=True)
     BOX = e0, n0, e1, n1 = reg["svy21"]; cell = reg["cell"]; W, H = (e1 - e0) // cell, (n1 - n0) // cell
     fix = next(f for r in (a.region, "boonlay") if (f := ROOT / "pipeline" / f"heights_{r}.json").exists()); FIX = {**FIX, **json.load(open(fix))["rules"]}  # other regions start from the pilot's rules
     for f in sorted((ROOT / "pipeline").glob("checked_*.json")): CHECKED |= json.load(open(f))
+    CV_CONFIRMED = {}
+    if (cvf := ROOT / "pipeline" / f"heights_cv_{a.region}.json.gz").exists():
+        with gzip.open(cvf, "rt", encoding="utf-8") as fh: CV_CONFIRMED = json.load(fh).get("buildings", {})
     raw, out, rt = ROOT / "data/raw" / a.region, ROOT / "app/data" / a.region, ROOT / "data/rt" / a.region
     out.mkdir(parents=True, exist_ok=True); rt.mkdir(parents=True, exist_ok=True); B = list(blocks(H, W)); origin = lambda q: from_origin(e0 + q[2] * cell, n1 - q[0] * cell, cell, cell)
 

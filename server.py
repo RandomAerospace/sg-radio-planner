@@ -85,48 +85,160 @@ def warm(region):
         except Exception: traceback.print_exc()  # for example while it is being built
 
 
-def cached(name, url, hours):
-    """Download at most every `hours`; fall back to the last good copy when offline."""
-    p = CACHE / name
-    if not p.exists() or time.time() - p.stat().st_mtime > hours * 3600:
+# Bounds apply to decompressed downloads and existing files alike. Serialize each feed
+# independently so concurrent API calls share a successful refresh.
+FEED_LIMITS = {"amateur.tle": 512 * 1024, "transmitters.json": 4 * 1024 * 1024, "ionosondes.json": 512 * 1024}
+FEED_LOCKS = {name: threading.Lock() for name in FEED_LIMITS}
+
+
+def cached(name, url, hours, parse):
+    """Return validated data and its fetch time, or the last usable copy on failure."""
+    import os, tempfile
+
+    path, limit = CACHE / name, FEED_LIMITS[name]
+    with FEED_LOCKS[name]:
+        fallback = None, None
         try:
-            r = requests.get(url, timeout=25, headers={"User-Agent": "radio-planner/1.0"}); r.raise_for_status()
-            if len(r.content) > 200: p.write_bytes(r.content)
-        except requests.RequestException as e:
-            print("satellite data:", e)
-    return p
+            with path.open("rb") as fh:
+                stamp = os.fstat(fh.fileno()).st_mtime
+                raw = fh.read(limit + 1)
+            age = time.time() - stamp
+            if len(raw) <= limit and 0 <= age:
+                fallback = parse(raw), int(stamp)
+                if age < hours * 3600:
+                    return fallback
+        except (OSError, ValueError, OverflowError, RecursionError):
+            pass  # Missing or corrupt cache. Try the feed before returning empty data.
+
+        try:
+            raw = bytearray()
+            deadline = time.monotonic() + 25
+            with requests.get(url, stream=True, timeout=(5, 15), allow_redirects=False,
+                              headers={"User-Agent": "radio-planner/1.1", "Accept-Encoding": "identity"}) as response:
+                if response.status_code != 200:
+                    raise ValueError("unexpected feed status")
+                for chunk in response.iter_content(32768):
+                    if len(raw) + len(chunk) > limit or time.monotonic() > deadline:
+                        raise ValueError("feed exceeds size or time limit")
+                    raw.extend(chunk)
+            result = parse(raw)
+            fh = tempfile.NamedTemporaryFile(dir=CACHE, delete=False)
+            tmp = pathlib.Path(fh.name)
+            try:
+                with fh:
+                    fh.write(raw)
+                tmp.replace(path)
+            finally:
+                tmp.unlink(missing_ok=True)
+            return result, int(time.time())
+        except (OSError, ValueError, OverflowError, RecursionError, requests.RequestException) as exc:
+            print(f"{name}: refresh failed ({type(exc).__name__})")
+            return fallback
+
+
+def parse_orbits(raw):
+    """Accept complete CelesTrak name and TLE triples with matching IDs and checksums."""
+    lines = [line.rstrip() for line in raw.decode("ascii").splitlines() if line.strip()]
+    if not lines or len(lines) % 3 or len(lines) > 9000:
+        raise ValueError("incomplete orbit feed")
+    orbits = {}
+    for name, a, b in zip(lines[::3], lines[1::3], lines[2::3]):
+        if len(name) > 100 or a[2:7] != b[2:7] or not a[2:7].strip().isdigit() or int(a[2:7]) == 0:
+            raise ValueError("invalid satellite identity")
+        for n, line in enumerate((a, b), 1):
+            if len(line) != 69 or not line.startswith(f"{n} "):
+                raise ValueError("invalid TLE line")
+            if sum(int(c) if c.isdigit() else int(c == "-") for c in line[:68]) % 10 != int(line[68]):
+                raise ValueError("invalid TLE checksum")
+        if not re.fullmatch(r"\d{5}\.\d{8}", a[18:32]) or not re.fullmatch(r"[ +\-]\d{5}[+\-]\d", a[53:61]):
+            raise ValueError("invalid TLE epoch or drag term")
+        year, day = int(a[18:20]), float(a[20:32])
+        if not 1 <= day < 367 or not 0 <= float(b[8:16]) <= 180 or not 0 < float(b[52:63]) <= 20:
+            raise ValueError("invalid orbit")
+        if not b[26:33].isdigit() or any(not 0 <= float(b[i:i+8]) <= 360 for i in (17, 34, 43)):
+            raise ValueError("invalid orbital angle")
+        epoch = datetime.datetime(2000 + year if year < 57 else 1900 + year, 1, 1, tzinfo=datetime.timezone.utc)
+        epoch += datetime.timedelta(days=day - 1)
+        # Ignore outdated or future elements even if the file itself was just fetched.
+        if -3600 <= time.time() - epoch.timestamp() <= 14 * 86400:
+            orbits[int(a[2:7])] = name.strip(), a, b
+    if not orbits:
+        raise ValueError("no current orbits")
+    return orbits
+
+
+def feed_rows(raw):
+    rows = json.loads(raw.decode("utf-8"))
+    if not isinstance(rows, list) or not 0 < len(rows) <= 10000 or not all(isinstance(r, dict) for r in rows):
+        raise ValueError("invalid feed rows")
+    return rows
+
+
+def parse_transmitters(raw):
+    """Index active amateur voice links by NORAD catalogue number."""
+    by = {}
+    for t in feed_rows(raw):
+        if t.get("type") not in ("Transponder", "Transceiver") or t.get("status") != "active":
+            continue
+        mode, desc, cat = t.get("mode"), t.get("description") or "", t.get("norad_cat_id")
+        if mode not in ("FM", "FMN", "USB", "LSB", "SSB") or type(cat) is not int or not 0 < cat < 100000:
+            continue
+        if not isinstance(desc, str) or len(desc) > 512 or re.search(r"command|telemetry|beacon", desc, re.I):
+            continue
+        up, down = t.get("uplink_low"), t.get("downlink_low")
+        up2, down2 = t.get("uplink_high"), t.get("downlink_high")
+        if any(type(v) not in (int, float) or not 28e6 < v < 1.3e9 for v in (up, down, up2, down2) if v is not None):
+            continue
+        if up is None or down is None or type(t.get("invert")) is not bool or not isinstance(t.get("updated"), str):
+            continue
+        try:
+            checked = datetime.datetime.fromisoformat(t["updated"]).date().isoformat()
+        except ValueError:
+            continue
+        by.setdefault(cat, []).append({"desc": desc, "mode": "FM" if "FM" in mode else "SSB",
+            "up": up, "up2": up2, "down": down, "down2": down2, "invert": t["invert"], "checked": checked})
+    if not by:
+        raise ValueError("no valid voice transmitters")
+    return by
 
 
 def satellites():
-    tle = cached("amateur.tle", "https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle", 6)
-    trx = cached("transmitters.json", "https://db.satnogs.org/api/transmitters/?format=json&alive=true&service=Amateur", 24)
-    if not tle.exists(): return {"sats": [], "fetched": None}
-    L = [x.rstrip() for x in tle.read_text().splitlines() if x.strip()]
-    by = {}
-    for t in json.loads(trx.read_text(encoding="utf-8")) if trx.exists() else []:
-        if t["type"] in ("Transponder", "Transceiver") and t.get("uplink_low") and t.get("downlink_low") and t["status"] == "active":
-            if not (28e6 < t["uplink_low"] < 1.3e9 and 28e6 < t["downlink_low"] < 1.3e9): continue
-            voice = t["mode"] in ("FM", "FMN") or t["mode"] in ("USB", "LSB", "SSB")
-            if voice and not re.search(r"command|telemetry|beacon", t["description"] or "", re.I):
-                by.setdefault(t["norad_cat_id"], []).append({"desc": t["description"], "mode": "FM" if "FM" in t["mode"] else "SSB",
-                    "up": t["uplink_low"], "up2": t["uplink_high"], "down": t["downlink_low"], "down2": t["downlink_high"], "invert": t["invert"], "checked": t["updated"][:10]})
-    out = []
-    for n, a, b in zip(L[::3], L[1::3], L[2::3]):
-        k = int(a[2:7]) if a[2:7].strip().isdigit() else None
-        if k in by: out.append({"id": k, "name": n.strip(), "l1": a, "l2": b, "trx": sorted(by[k], key=lambda t: t["mode"])})
-    return {"sats": out, "fetched": int(tle.stat().st_mtime)}
+    orbits, fetched = cached("amateur.tle", "https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle", 6, parse_orbits)
+    if not orbits:
+        return {"sats": [], "fetched": None}
+    by, _ = cached("transmitters.json", "https://db.satnogs.org/api/transmitters/?format=json&alive=true&service=Amateur", 24, parse_transmitters)
+    out = [{"id": k, "name": n, "l1": a, "l2": b, "trx": sorted(by[k], key=lambda t: t["mode"])}
+           for k, (n, a, b) in orbits.items() if by and k in by]
+    return {"sats": out, "fetched": fetched}
+
+
+def parse_ionosondes(raw):
+    best = None
+    for s in feed_rows(raw):
+        try:
+            station, freq = s["station"], s["fof2"]
+            la, lo, name = float(station["latitude"]), float(station["longitude"]), station["name"]
+            if not -90 <= la <= 90 or not -180 <= lo <= 360 or not isinstance(name, str) or not 0 < len(name) <= 160:
+                continue
+            if type(freq) not in (int, float) or not 0 < freq <= 50:
+                continue
+            stamp = datetime.datetime.fromisoformat(s["time"])
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+            age = time.time() - stamp.timestamp()
+            d = math.hypot(la - 1.35, (lo + 180) % 360 - 180 - 103.8)
+            if 0 <= age < 3 * 3600 and d < 45 and (best is None or d < best["d"]):
+                best = {"d": d, "fof2": freq, "name": name, "age_min": round(age / 60)}
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            continue
+    if best is None:
+        raise ValueError("no recent nearby ionosonde")
+    return best
 
 
 def ionosphere():
-    """Critical frequency foF2 from the nearest ionosonde that reported in the last 3 hours"""
-    p = cached("ionosondes.json", "https://prop.kc2g.com/api/stations.json", 0.5); best = None
-    for s in json.loads(p.read_text(encoding="utf-8")) if p.exists() else []:
-        try:
-            t, la, lo = s["station"], float(s["station"]["latitude"]), float(s["station"]["longitude"])
-            age = time.time() - datetime.datetime.fromisoformat(s["time"]).replace(tzinfo=datetime.timezone.utc).timestamp()
-            d = math.hypot(la - 1.35, (lo + 180) % 360 - 180 - 103.8)
-            if s.get("fof2") and age < 3 * 3600 and d < 45 and (best is None or d < best["d"]): best = {"d": d, "fof2": s["fof2"], "name": t["name"], "age_min": round(age / 60)}
-        except (KeyError, TypeError, ValueError): continue
+    """Critical frequency foF2 from the nearest ionosonde that reported in the last 3 hours."""
+    best, _ = cached("ionosondes.json", "https://prop.kc2g.com/api/stations.json", 0.5, parse_ionosondes)
     return best or {}
 
 
@@ -165,7 +277,27 @@ class Handler(SimpleHTTPRequestHandler):
 
     def __init__(self, *a, **k): super().__init__(*a, directory=str(ROOT / "app"), **k)
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        port = self.server.server_port
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if port == 80:
+            hosts.update({"localhost", "127.0.0.1"})
+        # Native clients omit Origin. Browser requests must stay on the same origin.
+        host = self.headers.get("Host", "").lower()
+        origins = self.headers.get_all("Origin", [])
+        if (len(self.headers.get_all("Host", [])) != 1 or host not in hosts
+                or (origins and origins != [f"http://{host}"])
+                or self.headers.get("Sec-Fetch-Site") == "cross-site"):
+            self.send_error(403, "Local planner requests only")
+            return False
+        return True
+
     def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
         # cross-origin isolation lets workers share one copy of the height grid
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "credentialless")
@@ -182,7 +314,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers(); self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/api/status": return self.reply({k: rt[k] for k in ("state", "detail")})
+        if self.path == "/api/status": return self.reply({"service": "sg-radio-planner", "api": 1, "state": rt["state"], "detail": rt["detail"]})
         if self.path == "/api/ionosphere": return self.reply(ionosphere())
         if self.path == "/api/satellites": return self.reply(satellites())
         if self.path == "/api/channel": return self.reply(CHANNEL.read_bytes()) if CHANNEL.exists() else self.reply({"error": "no link has been sent yet"}, code=404)
@@ -222,7 +354,12 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         try:
             if "json" not in self.headers.get("Content-Type", ""): return self.reply({"error": "JSON only"}, code=415)
-            q = json.loads(self.rfile.read(min(max(int(self.headers.get("Content-Length", 0)), 0), 400000)))
+            if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length", [])) != 1:
+                return self.reply({"error": "one content length required"}, code=400)
+            length = int(self.headers["Content-Length"])
+            if length > 400000: return self.reply({"error": "body too large"}, code=413)
+            if length <= 0: return self.reply({"error": "empty body"}, code=400)
+            q = json.loads(self.rfile.read(length))
             if not isinstance(q, dict): raise ValueError("an object is needed")
             if self.path == "/api/channel":
                 body = json.dumps(clean_channel(q)).encode(); CHANNEL.parent.mkdir(parents=True, exist_ok=True); part = CHANNEL.with_suffix(f".{threading.get_ident()}"); part.write_bytes(body); part.replace(CHANNEL); return self.reply({"ok": True})
@@ -257,7 +394,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.reply(out, "application/octet-stream", X_Ms=round(dt * 1000))
         except (ValueError, KeyError, TypeError) as e: self.reply({"error": str(e)}, code=400)
         except ConnectionError: pass
-        except Exception as e: traceback.print_exc(); self.reply({"error": f"{type(e).__name__}: {e}"[:200]}, code=500)
+        except Exception as e: traceback.print_exc(); self.reply({"error": "Request failed. See the local server log."}, code=500)
 
 
 if __name__ == "__main__":

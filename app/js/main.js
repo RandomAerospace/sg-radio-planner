@@ -6,7 +6,8 @@ import * as phy from './phy.js';
 import { predict, heard, sendOn } from './passes.js';
 import * as audio from './audio.js';
 
-const $ = s => document.querySelector(s), PILOT = 'boonlay', asked = new URLSearchParams(location.search).get('region');
+const $ = s => document.querySelector(s), PILOT = 'boonlay', params = new URLSearchParams(location.search);
+const asked = params.get('region'), offline = params.get('offline') === '1';
 async function metadata(region) {
   try {
     const r = await fetch('data/' + region + '/meta.json');
@@ -80,7 +81,7 @@ async function readGrid(w, { signal, tell } = {}) {
   const [dtm, bld, can, cb, bid, trees] = await Promise.all([...['dtm', 'bld', 'can', 'cb'].map(k => layer(k, Int16Array)), layer('bid', Int32Array), get(`api/trees?${q}`).then(r => r.arrayBuffer()).then(b => new Float32Array(b))]);
   const [e0, , , n1] = box(meta, w); return { w: w.w, h: w.h, cell: CELL * w.step, e0, n1, dtm, bld, can, cb, bid, trees };
 }
-$('#region').textContent = meta.title;
+$('#region').textContent = meta.title + (offline ? ' (offline)' : '');
 const onMap = s => { const [e, n] = toSvy(s.lon, s.lat), [c, r] = cellAt(meta, e, n); return inside(meta, c, r); }, here = s => !!grid && inside(grid, ...cellAt(grid, ...toSvy(s.lon, s.lat)));
 /** Ground, building and tree height in metres on one 5 m cell anywhere on the map, once `look` has read it. Stations always use this, so their height is the same in every window. */
 function at(e, n) {
@@ -482,6 +483,7 @@ const day = t => new Date(t).toLocaleDateString('en-SG', { weekday: 'short', tim
 const card = a => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(a / 45) % 8];
 const VIEW = ['#39424a', '#77838d', '#3c7a58', '#a99bff'], VIEWNAME = ['', 'Behind buildings or hills', 'Too many leaves', 'Workable'];
 async function passes() {
+  if (offline) { $('#passes').textContent = 'Satellite passes are unavailable in offline mode.'; return; }
   const s = sel(); if (!s) return; if (!here(s)) { $('#passes').innerHTML = '<div class="spin"></div>'; return; }
   if (!sats) { $('#passes').innerHTML = '<p>Getting satellite orbits.</p>'; try { sats = await (await fetch('api/satellites')).json(); } catch { sats = { sats: [] }; } }
   if (!sats.sats.length) { $('#passes').innerHTML = '<p>No orbit data. Connect to the internet and restart the server.</p>'; return; }
@@ -545,14 +547,14 @@ const here_ = new URL('.', location.href).href, tiles = `${here_}data/${REGION}/
 const map = new maplibregl.Map({
   container: 'map', center: meta.home.center, zoom: meta.home.zoom, pitch: S.tilt === '3d' ? 48 : 0, bearing: S.tilt === '3d' ? -18 : 0, maxPitch: 72, attributionControl: false,
   style: { version: 8, sources: {
-    street: { type: 'raster', tiles: om('Night'), tileSize: innerWidth > 760 ? 256 : 128, minzoom: 11, maxzoom: 18, attribution: '<img src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" alt="" style="height:16px;width:16px;vertical-align:middle"> <a target="_blank" rel="noopener" href="https://www.onemap.gov.sg/">OneMap</a> © contributors | <a target="_blank" rel="noopener" href="https://www.sla.gov.sg/">Singapore Land Authority</a>' },
+    ...(offline ? {} : { street: { type: 'raster', tiles: om('Night'), tileSize: innerWidth > 760 ? 256 : 128, minzoom: 11, maxzoom: 18, attribution: '<img src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" alt="" style="height:16px;width:16px;vertical-align:middle"> <a target="_blank" rel="noopener" href="https://www.onemap.gov.sg/">OneMap</a> © contributors | <a target="_blank" rel="noopener" href="https://www.sla.gov.sg/">Singapore Land Authority</a>' } }),
     s2: pic(), s1: pic(), cover: { type: 'image', url: empty, coordinates: meta.corners },
     trees: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0 }, area: { type: 'geojson', data: outline() },
     tiles: { type: 'vector', tiles: [tiles], minzoom: meta.tiles.minzoom, maxzoom: meta.tiles.maxzoom, bounds: extent, attribution: '© <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
     beams: { type: 'geojson', data: beams() },
     boundary: { type: 'geojson', data: `data/${REGION}/boundary.geojson` },
   }, layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': '#14181c' } }, { id: 'street', type: 'raster', source: 'street' },
+    { id: 'bg', type: 'background', paint: { 'background-color': '#14181c' } }, ...(offline ? [] : [{ id: 'street', type: 'raster', source: 'street' }]),
     { id: 's2', type: 'raster', source: 's2' }, { id: 's1', type: 'raster', source: 's1' },
     { id: 'cover', type: 'raster', source: 'cover', paint: { 'raster-opacity': 1, 'raster-resampling': ['step', ['zoom'], 'linear', 13, 'nearest'], 'raster-fade-duration': 0 } },
     { id: 'dim', type: 'fill', source: 'area', filter: ['==', ['get', 'k'], 'out'], paint: { 'fill-color': '#0b0e11', 'fill-opacity': 0.4, 'fill-antialias': false } }, { id: 'edge', type: 'line', source: 'area', filter: ['==', ['get', 'k'], 'edge'], paint: { 'line-color': '#b3a7ff', 'line-width': 1.5, 'line-opacity': 0.8 } },
@@ -564,7 +566,9 @@ const map = new maplibregl.Map({
   ] },
 });
 map.addControl(new maplibregl.AttributionControl({ compact: innerWidth < 760 })); map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right'); map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
-map.on('error', e => { if (e.sourceId in PIC && S.base === e.sourceId) { say('That background is not available.'); S.base = 'street'; layersPanel(); applyLayers(); } else console.warn('map:', e.error?.message); });
+// A saved OneMap preference resumes online unless the user explicitly changes it.
+const background = () => offline && S.base === 'street' ? 's2' : S.base;
+map.on('error', e => { if (e.sourceId in PIC && background() === e.sourceId) { say('That background is not available.'); if (offline) return; S.base = 'street'; layersPanel(); applyLayers(); } else console.warn('map:', e.error?.message); });
 deckOverlay = new deck.MapboxOverlay({ interleaved: false, layers: [] }); map.addControl(deckOverlay);
 const goTo = (center, zoom) => map.easeTo({ center, zoom, pitch: S.tilt === '3d' ? 48 : 0, bearing: S.tilt === '3d' ? -18 : 0 }); // the island view lies flat, a close view follows the switch
 const wide = () => innerWidth > 760;
@@ -574,9 +578,11 @@ function frame(to = 'stations', duration = 0) {
   map.fitBounds(b, { padding: roomy ? all ? { left: 325, right: 20, top: 20, bottom: 20 } : { left: 370, right: 90, top: 90, bottom: 70 } : all ? { left: 4, right: 4, top: 90, bottom: 110 } : { left: 40, right: 40, top: 120, bottom: 150 }, maxZoom: 15.5, pitch: p && !all ? 45 : 0, bearing: p && !all ? -18 : 0, duration });
 }
 function applyLayers() {
-  if (PIC[S.base]) { map.getSource(S.base).updateImage({ url: `data/${REGION}/${PIC[S.base]}.jpg` }); PIC[S.base] = ''; }
+  const base = background();
+  if (PIC[base]) { map.getSource(base).updateImage({ url: `data/${REGION}/${PIC[base]}.jpg` }); PIC[base] = ''; }
   const v = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  v('street', S.base === 'street'); v('s2', S.base === 's2'); v('s1', S.base === 's1'); v('cover', S.show !== 'none');
+  if (!offline) v('street', base === 'street');
+  v('s2', base === 's2'); v('s1', base === 's1'); v('cover', S.show !== 'none');
   for (const k in S.layers) v(k, S.layers[k]); v('trees', S.layers.forest); drawTrees(); map.setPaintProperty('buildings', 'fill-extrusion-color', S.lod ? LOD : PLAIN);
 }
 
@@ -621,8 +627,8 @@ map.on('mousemove', e => {
   const [c, r] = cellAt(grid, ...p); if (!inside(grid, c, r)) { t.innerHTML = '<b>Not worked out here</b>Outside the outlined area'; put(); return; }
   const i = Math.min(OH - 1, r >> 1) * OW + Math.min(OW - 1, c >> 1), m = field.m[i], g = grade(m, S.mode), s = field.list[field.who[i]], k = r * grid.w + c, why = CAUSES[field.why[i]];
   const hit = map.getLayer('buildings') && S.layers.buildings ? map.queryRenderedFeatures(e.point, { layers: ['buildings'] })[0] : null, b = hit?.properties;
-  const src = { hdb: 'HDB floor count', osm_height: 'mapped height', osm_levels: 'mapped floors', satellite: 'satellite estimate, checked against photos', guess: 'height is a guess', photo: 'measured on street photos' };
-  t.innerHTML = `${s ? `<b>${g.r} ${g.name} ${S.scope === 'net' ? 'with ' + s.id : ''}</b>${m > -40 ? `${m >= 0 ? '+' : '−'}${Math.abs(m).toFixed(0)} dB margin` : 'Far below the noise'}${why ? `, held back by ${why.name.toLowerCase()}` : ''}${m > -20 ? hover(m) : ''}` : ''}${b ? `<br>${esc(b.n || 'Building')}, ${Math.round(b.h)} m, ${src[b.s]}${b.c ? `. Checked on photos` : ''}${key.has(hit.id + 1) ? '. Decides part of this map' : ''}` : grid.can[k] ? `<br>Trees ${Math.round(grid.can[k] / 10)} m` : ''}`;
+  const src = { hdb: 'HDB floor count', osm_height: 'mapped height', osm_levels: 'mapped floors', cv_levels: 'height estimate with street-photo input', cv_fused: 'multi-source + street CV', fused: 'multi-source 3D estimate', satellite: 'satellite estimate', guess: 'height is a guess', photo: 'measured on street photos' };
+  t.innerHTML = `${s ? `<b>${g.r} ${g.name} ${S.scope === 'net' ? 'with ' + s.id : ''}</b>${m > -40 ? `${m >= 0 ? '+' : '−'}${Math.abs(m).toFixed(0)} dB margin` : 'Far below the noise'}${why ? `, held back by ${why.name.toLowerCase()}` : ''}${m > -20 ? hover(m) : ''}` : ''}${b ? `<br>${esc(b.n || 'Building')}, ${Math.round(b.h)} m${b.l ? ` (${b.l} fl)` : ''}, ${src[b.s] || b.s}${b.c ? `. Confirmed on photos` : ''}${key.has(hit.id + 1) ? '. Decides part of this map' : ''}` : grid.can[k] ? `<br>Trees ${Math.round(grid.can[k] / 10)} m` : ''}`;
   put();
 });
 let viewT; map.on('moveend', () => { drawTrees(); clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); S.view = { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }; save(); }, 400); });
@@ -762,7 +768,7 @@ function legend() {
   const sc = scale(), cs = [0, 0, 0, 0]; if (sc && field) { const lut = Array.from({ length: 1000 }, (_, i) => sc.at(i / 4 - 100)); for (let i = 0; i < field.m.length; i++) { const k = lut[Math.max(0, Math.min(999, Math.round((field.m[i] + 100) * 4)))]; if (k >= 0) cs[k]++; } }
   el.innerHTML = `<label class="field">Map shows <select id="show">${options({ signal: 'Link quality', cause: 'What blocks it', snr: `Signal over noise (${snrName()})`, ...(MODES[S.mode].digital ? { ber: 'Bit errors (BER)', rate: 'Throughput' } : {}) }, S.show)}</select></label>
   ${sc ? `<p class="muted">${sc.note}</p><ul>${sc.list.map((c, i) => `<li><span class="sw" style="background:${c.color}"></span><span>${c.label}</span><span class="muted">${km(cs[i])}</span></li>`).join('')}</ul>` : S.show === 'signal' ? `<ul>${gr.map((g, i) => `<li title="${g.say}"><span class="sw ${ink(g)}" style="background:${g.color}">${g.r}</span><span>${g.name}</span><span class="muted">${km(pct[i])}</span></li>`).join('')}</ul>` : S.show === 'cause' ? `<p class="muted">Main obstacle where the link is grade 3 or worse</p><ul>${CAUSES.slice(1).map((g, i) => `<li><span class="sw" style="background:${g.color}"></span><span>${g.name}</span><span class="muted">${km(cp[i + 1])}</span></li>`).join('')}</ul>` : ''}
-  ${S.lod ? `<ul class="key" title="Deciding buildings block 80% of the spots that could go either way">${[['#7fb2ee', `${[...key].filter(b => !checked.has(b)).length.toLocaleString('en')} decide this map, unchecked`], ['#e0b04a', `${checked.size} checked on photos`], ['#3b444c', 'Little or no effect']].map(([c, t]) => `<li><span class="sw" style="background:${c}"></span><span>${t}</span></li>`).join('')}</ul>` : ''}
+  ${S.lod ? `<ul class="key" title="Deciding buildings block 80% of the spots that could go either way">${[['#7fb2ee', `${[...key].filter(b => !checked.has(b)).length.toLocaleString('en')} decide this map, unchecked`], ['#e0b04a', `${checked.size.toLocaleString('en')} confirmed on photos`], ['#3b444c', 'Little or no effect']].map(([c, t]) => `<li><span class="sw" style="background:${c}"></span><span>${t}</span></li>`).join('')}</ul>` : ''}
   <div class="extra"><div class="seg" id="scope" role="group" aria-label="Stations shown"></div>${MODES[D.mode].oneWay ? '' : '<div class="seg" id="dir" role="group" aria-label="Direction"></div>'}${weaker()}
   <label class="field">Other end <select id="unit">${options({ ...kitsFor(D.mode), ...Object.fromEntries(D.stations.map(s => ['@' + s.id, `Same as ${s.id}, ${esc(s.name)}`])) }, D.unit)}</select></label><label class="field">Its height <span><input type="number" id="uh" min="0.5" max="150" step="0.5" value="${D.uh}"> m</span></label><label class="field">Holds at <select id="conf">${options({ 50: '50% of spots', 80: '80% of spots', 95: '95% of spots' }, D.conf)}</select></label></div>`;
   $('#show').onchange = e => { S.show = e.target.value; save(); applyLayers(); paint(); };
@@ -771,9 +777,9 @@ function legend() {
   $('#unit').onchange = e => { D.unit = e.target.value; D.uh = D.unit[0] === '@' ? D.uh : PRESETS[D.unit].height; edit(); }; $('#uh').onchange = e => { const v = +e.target.value; if (v >= 0.5 && v <= 150) D.uh = v; edit(); }; $('#conf').onchange = e => { D.conf = +e.target.value; edit(); };
 }
 function layersPanel() {
-  const L = { buildings: 'Buildings', forest: 'Forest and trees', boundary: 'Electoral boundaries (GE2025)' }, B = { street: 'OneMap streets', s2: 'Sentinel-2 photo, 2025 to 2026', s1: 'Sentinel-1 radar, late 2026' };
-  $('#layers>div').innerHTML = `${both ? `<label class="field">Map data <select id="mapdata">${options({ singapore: 'Singapore', [PILOT]: 'Boon Lay pilot' }, REGION)}</select></label>` : ''}<h3>Background</h3>${Object.entries(B).map(([k, l]) => `<label><input type="radio" name="base" value="${k}" ${S.base === k ? 'checked' : ''}>${l}</label>`).join('')}<h3>On top</h3>${Object.entries(L).map(([k, l]) => `<label><input type="checkbox" value="${k}" ${S.layers[k] ? 'checked' : ''}>${l}</label>`).join('')}<label><input type="checkbox" id="covon" ${S.show !== 'none' ? 'checked' : ''}>Coverage</label><label><input type="checkbox" id="lod" ${S.lod ? 'checked' : ''}>Buildings that decide the map</label><p class="muted">${S.lod ? 'Where a wrong height would change this map most.' : 'Sand-coloured buildings have a guessed height.'}</p><h3>Data credits</h3><p class="muted credits">Buildings: OpenStreetMap (ODbL). Contains HDB and Elections Department data from data.gov.sg under the <a target="_blank" rel="noopener" href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence</a>. Heights: Google Open Buildings (ODbL), checked on <a target="_blank" rel="noopener" href="https://kartaview.org">KartaView</a> photos (CC BY-SA). Trees: Meta/WRI canopy, <a target="_blank" rel="noopener" href="https://doi.org/10.3390/data4030116">Gaw et al. 2019</a>, ESA WorldCover, Impact Observatory, Hansen/UMD, OpenStreetMap. Ground: GEDTM30 (CC BY 4.0). Contains modified Copernicus Sentinel data.</p>`;
-  $('#layers>div').onchange = e => { const t = e.target; if (t.name === 'base') S.base = t.value; else if (t.id === 'mapdata') { location.search = '?region=' + t.value; return; } else if (t.id === 'lod') { S.lod = t.checked; if (S.lod) readChecked(); layersPanel(); legend(); } else if (t.id === 'covon') { S.show = t.checked ? 'signal' : 'none'; legend(); if (t.checked) paint(); } else S.layers[t.value] = t.checked; save(); applyLayers(); };
+  const L = { buildings: 'Buildings', forest: 'Forest and trees', boundary: 'Electoral boundaries (GE2025)' }, B = { ...(offline ? {} : { street: 'OneMap streets' }), s2: 'Sentinel-2 photo, 2025 to 2026', s1: 'Sentinel-1 radar, late 2026' };
+  $('#layers>div').innerHTML = `${both ? `<label class="field">Map data <select id="mapdata">${options({ singapore: 'Singapore', [PILOT]: 'Boon Lay pilot' }, REGION)}</select></label>` : ''}<h3>Background</h3>${Object.entries(B).map(([k, l]) => `<label><input type="radio" name="base" value="${k}" ${background() === k ? 'checked' : ''}>${l}</label>`).join('')}<h3>On top</h3>${Object.entries(L).map(([k, l]) => `<label><input type="checkbox" value="${k}" ${S.layers[k] ? 'checked' : ''}>${l}</label>`).join('')}<label><input type="checkbox" id="covon" ${S.show !== 'none' ? 'checked' : ''}>Coverage</label><label><input type="checkbox" id="lod" ${S.lod ? 'checked' : ''}>Buildings that decide the map</label><p class="muted">${S.lod ? 'Where a wrong height would change this map most.' : 'Sand-coloured buildings have a guessed height.'}</p><h3>Data credits</h3><p class="muted credits">Buildings: OpenStreetMap (ODbL). Contains HDB and Elections Department data from data.gov.sg under the <a target="_blank" rel="noopener" href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence</a>. Heights: Google Open Buildings (ODbL / CC BY 4.0), GlobalBuildingAtlas LoD1 (TUM 2025, CC BY-NC 4.0), Overture Maps (ODbL), Copernicus DEM GLO-30, with estimates from street-level CV on <a target="_blank" rel="noopener" href="https://kartaview.org">KartaView</a> photos (CC BY-SA). Trees: Meta/WRI canopy, <a target="_blank" rel="noopener" href="https://doi.org/10.3390/data4030116">Gaw et al. 2019</a>, ESA WorldCover, Impact Observatory, Hansen/UMD, OpenStreetMap, © Trees.sg / NParks via sgtreesdata (reuse terms unverified). Redistribution of the combined map remains unresolved. See NOTICE.txt. Ground: GEDTM30 (CC BY 4.0). Contains modified Copernicus Sentinel data.</p>`;
+  $('#layers>div').onchange = e => { const t = e.target; if (t.name === 'base') S.base = t.value; else if (t.id === 'mapdata') { params.set('region', t.value); location.search = params.toString(); return; } else if (t.id === 'lod') { S.lod = t.checked; if (S.lod) readChecked(); layersPanel(); legend(); } else if (t.id === 'covon') { S.show = t.checked ? 'signal' : 'none'; legend(); if (t.checked) paint(); } else S.layers[t.value] = t.checked; save(); applyLayers(); };
 }
 const tilt = () => seg($('#tilt'), { plan: 'Plan', '3d': '3D' }, S.tilt, k => { S.tilt = k; save(); tilt(); map.easeTo({ pitch: k === '3d' ? 48 : 0, bearing: k === '3d' ? -18 : 0 }); });
 
@@ -826,5 +832,5 @@ new ResizeObserver(() => { map.resize(); section(sect); }).observe($('#section')
 
 document.querySelectorAll('[data-fit]').forEach(b => b.onclick = () => frame(b.dataset.fit, 900)); $('[data-fit=all]').textContent = REGION === 'singapore' ? 'Island' : 'All';
 panel(); layersPanel(); tilt(); legend(); status(); look(D.stations).then(panel, () => {});
-map.on('load', () => { applyLayers(); drawPins(); tab(S.tab || 'link'); if (kept) map.jumpTo(kept); else frame('all'); engineState().then(compute); fetch('api/ionosphere').then(r => r.json()).then(j => { iono = j; panel(); if (S.f < 30) { paint(); drawLinks(); } }).catch(() => {}); });
+map.on('load', () => { applyLayers(); drawPins(); tab(S.tab || 'link'); if (kept) map.jumpTo(kept); else frame('all'); engineState().then(compute); if (!offline) fetch('api/ionosphere').then(r => r.json()).then(j => { iono = j; panel(); if (S.f < 30) { paint(); drawLinks(); } }).catch(() => {}); });
 window.planner = { S, term, get D() { return D; }, apply, edit, K, get bid() { return bid; }, get win() { return win; }, range, here, phy, arrivals, channelFile, scale, get key() { return key; }, get sharpening() { return sharpening; }, map, solve, byId, get cover() { return cover; }, get grid() { return grid; }, compute, predict }; // for tests and the console

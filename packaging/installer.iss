@@ -1,6 +1,6 @@
 ; Inno Setup 6.7. Run by packaging/build.ps1, which fills build\app first.
 #ifndef Version
-  #define Version "1.0.1"
+  #define Version "1.1.0"
 #endif
 #define App "SG Radio Planner"
 
@@ -37,6 +37,7 @@ Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 ; an update must not leave old modules, tiles or edge lists behind; data\desktop (saved stations) stays
 Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\documentation"
 Type: filesandordirs; Name: "{app}\data\rt"
 
 [Files]

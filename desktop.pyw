@@ -16,7 +16,13 @@ def fail(text):
 def up():
     """True when the planner's own server answers on the port"""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=2) as r: return "state" in json.load(r)
+        url = f"http://127.0.0.1:{PORT}/api/status"
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=2) as r:
+            if r.geturl() != url or r.headers.get_content_type() != "application/json":
+                return False
+            status = json.loads(r.read(16384))
+            return (isinstance(status, dict) and status.get("service") == "sg-radio-planner"
+                    and status.get("api") == 1 and isinstance(status.get("state"), str))
     except (OSError, ValueError): return False
 
 

@@ -18,8 +18,8 @@ Coverage output is always one value per 2 x 2 window cells (10 m or 20 m), as in
 
 `app/data/<region>/`:
 - `meta.json` as now, plus `"tiles": {"minzoom":…, "maxzoom":…}` and qa.
-- `tiles/{z}/{x}/{y}.pbf` vector tiles, layers `buildings` (feature id = building index, props o h n l s k c thin as now, i = id) and `forest` (prop h).
-- `buildings.json`: columns by building index, compact: {"h":[…],"s":[…codes],"c":[…]} plus totals, for counts without geometry.
+- `tiles/{z}/{x}/{y}.pbf` vector tiles, layers `buildings` (feature id = building index, props `o h n l s k c thin`, `i` = id; height source `s` is one of `hdb`, `osm_height`, `osm_levels`, `cv_levels`, `cv_fused`, `fused`, `satellite`, `guess`, `photo`; `c = 1` marks photo-confirmed buildings) and `forest` (prop `h`).
+- `buildings.json`: columns by building index, compact: `{"src":[...],"h":[...],"s":[...indices],"c":[...]}` plus totals, for counts without geometry (`src` holds the active subset of `hdb`, `osm_height`, `osm_levels`, `cv_levels`, `cv_fused`, `fused`, `satellite`, `guess`, `photo`; `c = 1` marks photo-confirmed buildings).
 - `names.json`: [[name, lon, lat], …] for search. `boundary.geojson`, `sentinel1.jpg`, `sentinel2.jpg` (at most 4096 px wide).
 
 ## Server

@@ -1,4 +1,4 @@
-"""Candidate rules for turning four 5 m cells into one of 10 m, written for tests/step2.mjs.  uv run python tests/step2_grids.py <folder>"""
+"""Candidate rules for turning four 5 m cells into one of 10 m, written for tests/step2.mjs.  uv run python tests/step2_grids.py FOLDER"""
 import pathlib, sys
 import numpy as np
 root = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(root / "pipeline")); import build

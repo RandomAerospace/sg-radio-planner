@@ -1,7 +1,7 @@
 """How ray tracing scales to the island: map area, map cell size and ray count, and rings of map detail.
   First `node data/scale/prof.mjs`, then
-  uv run python tests/scale.py size <tiles across> <tiles down> <cell> <rays> [...rays]
-  uv run python tests/scale.py rings <job number> | cut <job number> | far
+  uv run python tests/scale.py size TILES_ACROSS TILES_DOWN CELL RAYS [...rays]
+  uv run python tests/scale.py rings JOB_NUMBER | cut JOB_NUMBER | far
 Uses a frozen copy of raytrace.py (data/scale/raysnap.py) so results stay comparable while the tracer changes."""
 import sys, pathlib, json, time, subprocess, threading, atexit, os
 import numpy as np

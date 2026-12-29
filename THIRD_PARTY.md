@@ -2,7 +2,7 @@
 
 What the Windows installer ships besides the project's own code (MIT), with versions, licences and jobs. Checked 2026-12-28 against the installed licence files, the staged Python folder and the upstream projects. "Not verified" marks what could not be checked. The list was made from the staged build folder, not from a finished installer: check it again after any change to the packaging.
 
-The bundled map and live data services have their own list: [docs/data-sources.md](docs/data-sources.md).
+See [data sources](docs/data-sources.md) for map and live service terms. Redistribution of the v1.1.0 map remains unresolved. GlobalBuildingAtlas LoD1 (CC BY-NC 4.0) supplies features for the OSM-derived building database (ODbL 1.0). A non-commercial restriction on that database would conflict with the ODbL. The tree mirror credits © Trees.sg / National Parks Board (NParks) without stating a reuse licence.
 
 ## 1. Python runtime
 
@@ -108,7 +108,7 @@ The WebView2 Runtime itself comes with Windows or is installed separately; it is
 
 ### Source installs only, not in the installer
 
-The server and the ray tracer do not use these. They are needed to rebuild the map (`uv sync`), and come from PyPI.
+The server and the ray tracer do not use these. They are needed to rebuild the map (`uv sync`) or to re-run the height-fusion and street-level CV pipelines, and come from PyPI.
 rasterio and shapely bring LGPL libraries (GEOS, and in rasterio also libiconv, SpatiaLite and FreeXL).
 
 | Package | Version | Copyright holder | Licence (SPDX) | URL | Job here |
@@ -116,9 +116,22 @@ rasterio and shapely bring LGPL libraries (GEOS, and in rasterio also libiconv, 
 | affine | 3.0.1 | Sean C. Gillies | BSD-3-Clause | https://github.com/rasterio/affine | Raster coordinate transforms |
 | attrs | 26.1.0 | Hynek Schlawack and contributors | MIT | https://www.attrs.org/ | Used by rasterio |
 | click | 8.5.1 | Pallets | BSD-3-Clause | https://github.com/pallets/click | Used by rasterio |
+| duckdb | >=2.0.1 (`dev` group) | Stichting DuckDB Foundation | MIT | https://duckdb.org/ | Queries remote Parquet files for GlobalBuildingAtlas LoD1 and Overture Maps (`pipeline/fetch_heights.py`) |
 | pyproj | 3.8.0 | Jeffrey Whitaker and contributors | MIT | https://github.com/pyproj4/pyproj | Map projections |
 | rasterio | 1.5.2 | Mapbox; Sean Gillies and contributors | BSD-3-Clause | https://github.com/rasterio/rasterio | Reads and writes rasters |
 | shapely | 2.2.0 | Sean C. Gillies, Casper van der Wel, contributors | BSD-3-Clause | https://github.com/shapely/shapely | Building geometry |
+
+#### Optional height-fusion and CV training environment (source only, not shipped)
+
+Installed only in a separate Python environment when retraining or re-running `pipeline/height_fusion.py` or `pipeline/cv_levels.py` (pre-computed fused/confirmed heights ship in `pipeline/heights_cv_*.json.gz` and the bundled map). Neither the installer nor `uv sync` installs these packages; CUDA-enabled PyTorch wheels also bundle proprietary NVIDIA CUDA/cuDNN runtime libraries on the training machine.
+
+| Package | Version | Copyright holder | Licence (SPDX) | URL | Job here |
+|---|---|---|---|---|---|
+| lightgbm | not pinned | Microsoft Corporation | MIT | https://github.com/microsoft/LightGBM | Multi-source height-fusion GBDT (`pipeline/height_fusion.py`) |
+| scikit-learn | not pinned | scikit-learn developers | BSD-3-Clause | https://scikit-learn.org/ | Stratified spatial-block cross-validation (`pipeline/height_fusion.py`) |
+| torch | not pinned | PyTorch contributors / Meta Platforms, Inc. | BSD-3-Clause | https://pytorch.org/ | GPU training and inference for street-level floor counting (`pipeline/cv_levels.py`) |
+| torchvision | not pinned | PyTorch contributors / Meta Platforms, Inc. | BSD-3-Clause | https://github.com/pytorch/vision | `ConvNeXt-Tiny` and `ResNet-34` backbones and transforms (`pipeline/cv_levels.py`) |
+| tqdm | not pinned | Casper da Costa-Luis and contributors | MPL-2.0 AND MIT | https://github.com/tqdm/tqdm | Progress bars during CV training and inference (`pipeline/cv_levels.py`) |
 
 Also removed from the installed Python: pip, Tcl/Tk, the Jupyter widget bundles and Sionna RT's example scenes.
 
@@ -159,7 +172,7 @@ If the generated HTML documentation is shipped or published, its bundled scripts
 
 ## 8. Licence texts
 
-- `LICENSE` (MIT, this project) and the `licenses` folder: MapLibre, deck.gl, satellite.js, Barlow, WebView2 SDK, Mitsuba 3, Dr.Jit, nanobind, nanothread, Embree, OpenEXR, libjpeg-turbo, libpng, pugixml, zlib, OpenSSL, libffi, XZ, Apache-2.0, BSD-3-Clause, GPL-3.0, ODbL, CC BY and CC BY-SA.
+- `LICENSE` (MIT, this project) and the `licenses` folder: MapLibre, deck.gl, satellite.js, Barlow, WebView2 SDK, Mitsuba 3, Dr.Jit, nanobind, nanothread, Embree, OpenEXR, libjpeg-turbo, libpng, pugixml, zlib, OpenSSL, libffi, XZ, Apache-2.0, BSD-3-Clause, GPL-3.0, ODbL, CC BY 4.0, CC BY-NC 4.0 (`cc-by-nc-4.0.txt`, for GlobalBuildingAtlas LoD1 height features in the v1.1.0 map) and CC BY-SA 4.0.
 - `python/LICENSE.txt`: CPython. Every Python package keeps its own licence files in `python/Lib/site-packages/*.dist-info`.
 - proxy_tools states MIT and BSD in its metadata and ships no licence file. None was found upstream.
 - certifi is under MPL-2.0. Its source is at https://github.com/certifi/python-certifi.

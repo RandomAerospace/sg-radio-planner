@@ -79,26 +79,26 @@ Every standard, paper and dataset behind the radio model and the data-link numbe
 
 ## Datasets and live feeds
 
-`WORKFLOW.md` lists these without R/S marks. Licences shown are not all verified.
+`WORKFLOW.md` lists these without R/S marks. For full citations, licences and redistribution notes see [data-sources.md](data-sources.md). Redistribution questions remain open for GlobalBuildingAtlas LoD1 features in the ODbL database and the mirrored NParks tree inventory.
 
 | Provider, year | Dataset and version | DOI or link | Used by | Status | Check |
 |---|---|---|---|---|---|
-| OpenStreetMap contributors | Buildings, via Overpass API (ODbL) | https://www.openstreetmap.org/copyright | `pipeline/fetch_vector.py` | not marked | V |
+| OpenStreetMap contributors | Buildings, land use, trees, via Overpass API (ODbL 1.0) | https://www.openstreetmap.org/copyright | `pipeline/fetch_vector.py`, `height_features.py`, `build.py` | not marked | V |
 | HDB via data.gov.sg | Property information `d_17f5382f26140b1fdae0ba2ef6239d2f`; existing buildings `d_16b157c52ed637edd6ba1232e026258d` | https://data.gov.sg/datasets/d_16b157c52ed637edd6ba1232e026258d/view | `pipeline/fetch_vector.py`, `build.py` | not marked | V |
 | Elections Department via data.gov.sg, 2025 | Electoral boundary 2025 `d_7ddf956dfc1c59080bf95bba1c58a5d2` | https://data.gov.sg | `pipeline/fetch_vector.py` | not marked | – |
-| Google, 2023 layer | Open Buildings 2.5D Temporal v1 (CC BY 4.0) | https://sites.research.google/gr/open-buildings/temporal/ | `pipeline/fetch_heights.py`, `build.py` | not marked | V |
-| Ho and others, 2025 | GEDTM30, bare ground, file version v20250611 (CC BY 4.0) | https://doi.org/10.7717/peerj.19673 | `pipeline/fetch_raster.py` `fetch_gedtm` | not marked | V |
+| Google, 2023 layer | Open Buildings 2.5D Temporal v1 (CC BY 4.0 or ODbL 1.0; used under ODbL 1.0) | https://sites.research.google/gr/open-buildings/temporal/ | `pipeline/fetch_heights.py`, `height_features.py`, `height_fusion.py`, `build.py` | not marked | V |
+| Ho and others, 2025 | GEDTM30, bare ground, file version v20250611 (CC BY 4.0) | https://doi.org/10.7717/peerj.19673 | `pipeline/fetch_raster.py` `fetch_gedtm`, `height_features.py` | not marked | V |
 | Meta / WRI, 2024 | Canopy height version 1 (Tolan and others, Remote Sens. Environ. 300, 113888) | https://doi.org/10.1016/j.rse.2023.113888 | `pipeline/fetch_raster.py` `fetch_canopy` | not marked | V |
-| Meta / WRI | Canopy height version 2 (DINOv3) | https://registry.opendata.aws/dataforgood-fb-forests/ | `pipeline/fetch_foliage.py` `fetch_chm2` | not marked | V (registry page only) |
+| Meta / WRI | Canopy height version 2 (DINOv3) | https://registry.opendata.aws/dataforgood-fb-forestsv2/ | `pipeline/fetch_foliage.py` `fetch_chm2` | not marked | V (registry page only) |
 | Gaw, Yee, Richards, 2019 | A high-resolution map of Singapore's terrestrial ecosystems. Data 4(3), 116 | https://doi.org/10.3390/data4030116 ; https://figshare.com/articles/8267510 | `pipeline/fetch_foliage.py` | not marked | V |
 | ESA, 2021 | WorldCover 10 m, v200 | https://doi.org/10.5281/zenodo.7254221 (not verified) | `pipeline/fetch_raster.py` | not marked | – |
 | Impact Observatory, 2023 | 10 m annual land cover, `io-lulc-annual-v02` (method: Karra and others, IGARSS 2021) | https://doi.org/10.1109/IGARSS47720.2021.9553499 | `pipeline/fetch_foliage.py` | not marked | V (method paper) |
 | Hansen and others, 2013; release GFC-2025-v1.13 | Global forest change | https://doi.org/10.1126/science.1244693 ; https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html | `pipeline/fetch_foliage.py` | not marked | V |
-| Copernicus / ESA | Sentinel-2 L2A and Sentinel-1 RTC; GLO-30 elevation | https://earth-search.aws.element84.com/v1 ; https://planetarycomputer.microsoft.com/ | `pipeline/fetch_raster.py` | not marked | – |
-| NParks records scraped by cheeaun | `sgtreesdata`, street trees. **No licence stated: do not redistribute** | https://github.com/cheeaun/sgtreesdata | `pipeline/fetch_foliage.py`, `build.py` | not marked | – |
-| GlobalBuildingAtlas (TUM), 2025 | LoD1 buildings, fetched for comparison only | https://doi.org/10.5194/essd-17-6647-2025 | `pipeline/fetch_heights.py` | not marked | V |
-| Overture Maps | Buildings (ODbL), fetched for comparison only | https://overturemaps.org/ | `pipeline/fetch_heights.py` | not marked | – |
-| KartaView | Street photos for height checks (CC BY-SA) | https://kartaview.org | `pipeline/verify_heights.py`, `check_patch.py` | not marked | – |
+| Copernicus / ESA | Sentinel-2 L2A and Sentinel-1 RTC; Copernicus DEM GLO-30 elevation (used in v1.1.0 height fusion) | https://earth-search.aws.element84.com/v1 ; https://planetarycomputer.microsoft.com/ ; https://registry.opendata.aws/copernicus-dem/ | `pipeline/fetch_raster.py`, `height_features.py`, `height_fusion.py` | not marked | V (GLO-30 notice) |
+| NParks Trees.sg via cheeaun (`sgtreesdata`) | Managed street and park trees (455,530 in Singapore, 38,868 in Boon Lay; snapshot 2021-10-22), included in v1.1.0 map (© Trees.sg / NParks, mirror states no reuse licence, redistribution unverified) | https://github.com/cheeaun/sgtreesdata | `pipeline/fetch_foliage.py`, `build.py` | not marked | – |
+| GlobalBuildingAtlas (TUM), 2025 | LoD1 buildings (Zhu et al., 2025, **CC BY-NC 4.0 — non-commercial**), used in v1.1.0 height fusion | https://doi.org/10.5194/essd-17-6647-2025 | `pipeline/fetch_heights.py`, `height_features.py`, `height_fusion.py` | not marked | V |
+| Overture Maps | Buildings release 2026-12-16.0 (ODbL 1.0), semantic tags and attributes used in v1.1.0 height fusion | https://overturemaps.org/ | `pipeline/fetch_heights.py`, `height_features.py`, `height_fusion.py` | not marked | V |
+| KartaView | Street photos (CC BY-SA 4.0): 89,075 tilt-shift facade crops across 57,740 buildings for CV floor counting and precision-weighted height confirmation (37,590 photo-confirmed in Singapore; no photos shipped) | https://kartaview.org | `pipeline/cv_harvest.py`, `cv_levels.py`, `cv_confirm.py`, `verify_heights.py`, `check_patch.py` | not marked | V |
 | Singapore Land Authority | OneMap map tiles | https://www.onemap.gov.sg/ | `app/js/main.js` | not marked | – |
 | CelesTrak | Amateur satellite orbital elements | https://celestrak.org/ | `server.py`, `passes.js` `predict` | not marked | V |
 | SatNOGS DB | Amateur transmitter list | https://db.satnogs.org/ | `server.py`, `passes.js` | not marked | V |
@@ -135,7 +135,7 @@ These are choices made in the code. No document listed above gives them.
 | P.372 noise formula used above its 250 MHz limit | `outside` |
 | Antenna pattern shapes used outside F.1336's frequency ranges | `antenna.js` |
 | 8 reflections below 1 GHz, 4 above; wall thickness 0.25 m; non-reflecting ground; concrete constants below 1 GHz | `raytrace.py` |
-| Building heights: 2.8 m per floor + 2.0 m; 6.5 m + 0.35 x satellite height; defaults by use; crown 0.3 h and bare trunk 0.35 h | `pipeline/build.py`, `WORKFLOW.md` (the first two were tested on photos) |
+| Building heights: HDB storeys (2.8 m per floor + 2.0 m), OSM storeys by use (+ 1.0 m roof allowance), and defaults by use (v1.1.0 uses LightGBM multi-source fusion plus `ConvNeXt-Tiny`/`ResNet-34` CV confirmation for unmapped solid buildings, leaving 977 thin roofs/bridges = 0.7% on defaults; 0% of solid buildings; see [cv-height-model.md](cv-height-model.md)); tree crown 0.3 h and bare trunk 0.35 h | `pipeline/build.py`, `height_features.py`, `height_fusion.py`, `cv_levels.py`, `cv_confirm.py`, `WORKFLOW.md` |
 
 ### Data links (`phy.js`, `radio.js`)
 
