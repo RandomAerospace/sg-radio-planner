@@ -1,15 +1,20 @@
-SG Radio Planner
+SG Radio Planner 1.1.0
 Copyright (c) 2026 RandomAerospace. Code: MIT licence, see LICENSE.
 gnuradio/blocks/wifi_phy_hier.py and .block.yml: GPL-3.0, generated from gr-ieee802-11 by Bastian Bloessl and changed (smaller buffers).
 Third-party software: THIRD_PARTY.md and the licenses folder.
 
-The bundled building database (app/data, data/rt) is offered under the ODbL 1.0. The same data, with footprints,
-is a separate download on the release page, and the pipeline folder in the source repository rebuilds it.
+Redistribution of the combined map is unresolved. The OSM-derived building database (app/data, data/rt)
+is subject to ODbL 1.0. The height model uses GlobalBuildingAtlas LoD1 under CC BY-NC 4.0. Applying a
+non-commercial restriction to that database would conflict with ODbL sections 4.4 and 4.8. Whether the
+restriction extends to the fused estimates remains unresolved. The tree mirror supplies no reuse licence.
+Before redistribution, obtain permission for ODbL-compatible use of the fused heights and for redistribution
+of the tree data, or document why existing rights cover both. Attribution alone does not grant those rights.
+The companion sg-radio-planner-map-1.1.0.zip includes the footprints. See docs/data-sources.md for details.
 The map is an estimate. It has not been checked against on-air measurements.
 
 Map data
 
-© OpenStreetMap contributors. The building database is available under the Open Database License (ODbL) 1.0:
+© OpenStreetMap contributors. The OpenStreetMap data is available under the Open Database License (ODbL) 1.0:
 https://opendatacommons.org/licenses/odbl/1-0/  https://www.openstreetmap.org/copyright
 
 Contains information from HDB Property Information, HDB Existing Building (Housing & Development Board) and
@@ -17,7 +22,12 @@ Electoral Boundary 2025 (Elections Department), accessed on 27 December 2026 fro
 available under the terms of the Singapore Open Data Licence version 1.0:
 https://data.gov.sg/open-data-licence
 
+Street and park trees: © Trees.sg / National Parks Board (NParks), snapshot 2021-10-22 via
+https://github.com/cheeaun/sgtreesdata. The mirror states no reuse licence. Redistribution rights are unverified.
+
 Terrain: GEDTM30 v1.1, OpenGeoHub (Ho & Hengl 2025), CC BY 4.0, modified.
+Surface elevation (height model): produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence
+and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 Canopy height: Meta and World Resources Institute, High Resolution Canopy Height Maps v1 (2024; source imagery
 (c) 2016 Maxar) and v2 (2026; source imagery Vantor), accessed 27 December 2026, CC BY 4.0, modified.
 Land cover: Gaw, Yee & Richards (2019), doi:10.3390/data4030116, CC BY 4.0, modified.
@@ -26,10 +36,15 @@ consortium. CC BY 4.0, modified.
 Land use 2023: Impact Observatory, Microsoft and Esri, CC BY 4.0, modified.
 Forest change: Source: Hansen/UMD/Google/USGS/NASA (GFC-2025-v1.13), CC BY 4.0, modified.
 Building heights: Google Open Buildings 2.5D Temporal v1, used under ODbL 1.0.
-Height checks: (c) Grab and KartaView Contributors, CC BY-SA 4.0.
+Building heights: GlobalBuildingAtlas LoD1 (Zhu, Chen, Zhang, Shi & Wang 2025, doi:10.5194/essd-17-6647-2025),
+CC BY-NC 4.0 (non-commercial), modified.
+Building attributes: Overture Maps Foundation (release 2026-12-16.0), ODbL 1.0, © OpenStreetMap contributors and
+Overture Maps providers (https://docs.overturemaps.org/attribution/).
+Street-level floor counts and height checks: © Grab and KartaView Contributors, CC BY-SA 4.0.
 Contains modified Copernicus Sentinel data 2025-2026. Sentinel-1 RTC: Catalyst / Microsoft, CC BY 4.0.
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
 CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 
 Live services

@@ -1,6 +1,6 @@
 # Data sources {#data_sources}
 
-All sources were checked on the web on **2026-12-28**. Versions and dates are those of the copy used here, taken from the fetch scripts and their download records (downloaded **2026-12-27**).
+The map uses downloads from **2026-12-27**, with KartaView panoramas collected through **2026-12-28**. The versions below come from the fetch scripts and their download records.
 
 This page describes what each provider says. It is not legal advice.
 
@@ -23,11 +23,11 @@ This page describes what each provider says. It is not legal advice.
 | Sentinel-2 L2A | yes | Copernicus Sentinel data terms | verified |
 | Sentinel-1 RTC | yes | CC BY 4.0 | verified |
 | Google Open Buildings 2.5D Temporal v1 | yes | CC BY 4.0 or ODbL 1.0 | verified |
-| KartaView photos | heights derived from them | CC BY-SA 4.0 | verified |
-| NParks tree records via sgtreesdata | no | none stated | do not redistribute |
-| GlobalBuildingAtlas LoD1 | no | CC BY-NC 4.0 | non-commercial |
-| Overture Maps buildings | no | ODbL 1.0 | verified |
-| Copernicus DEM GLO-30 | no | Copernicus DEM licence | verified |
+| GlobalBuildingAtlas LoD1 | yes | CC BY-NC 4.0 | non-commercial source, ODbL compatibility unresolved |
+| Overture Maps buildings | yes | ODbL 1.0 | verified |
+| Copernicus DEM GLO-30 | yes | Copernicus DEM licence | verified |
+| KartaView photos | heights derived from them (89,075 facade crops; no photos shipped) | CC BY-SA 4.0 | verified |
+| NParks tree records via sgtreesdata | yes | No licence stated by mirror | © Trees.sg / NParks, redistribution unverified |
 | JAXA PALSAR-2 mosaic | no | JAXA terms | terms specific to the mosaic not verified |
 | Hansen treecover2000 | no | CC BY 4.0 | verified |
 | NParks Parks and Nature Ways | no | Singapore Open Data Licence 1.0 | verified |
@@ -137,23 +137,53 @@ All three were accessed 2026-12-27.
 - **Citation:** Google Research. *Open Buildings 2.5D Temporal Dataset*, v1, 2023-06-30 layer. <https://sites.research.google/gr/open-buildings/temporal/>. Report the page asks to cite: Sirko, W., Brempong, E. A., Marcos, J. T. C., Annkah, A., Korme, A., Hassen, M. A., Sapkota, K., Shekel, T., Diack, A., Nevo, S., Hickey, J. & Quinn, J. A. (2023). High-resolution building and road detection from Sentinel-2. arXiv:2310.11622.
 - **Licence:** the user chooses [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) **or** [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Attribution asked:** credit Google. The page also notes use of Copernicus Sentinel data (2016-2023).
-- **Used for:** building heights where nothing better exists.
+- **Used for:** satellite building-height and presence features in the v1.1.0 multi-source LightGBM height fusion model (`pipeline/height_features.py`, `pipeline/height_fusion.py`; see [cv-height-model.md](cv-height-model.md)).
+
+### GlobalBuildingAtlas LoD1
+
+- **Citation:** Zhu, X. X., Chen, S., Zhang, F., Shi, Y. & Wang, Y. (2025). GlobalBuildingAtlas: an open global and complete dataset of building polygons, heights and LoD1 3D models. *Earth System Science Data* 17, 6647-6668. <https://doi.org/10.5194/essd-17-6647-2025>
+- **Version:** accessed 2026-12-27 through the Source Cooperative mirror (`tge-labs/globalbuildingatlas-lod1`). The original data page (mediaTUM 1782307) blocked automated access: not verified.
+- **Licence:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (footprints from OSM and Microsoft are ODbL) per the [repository](https://github.com/zhu-xlab/GlobalBuildingAtlas). Full text in `licenses/cc-by-nc-4.0.txt`.
+- **Attribution asked:** cite the paper above, link the licence, and state changes.
+- **Used for:** building-height and variance features in the v1.1.0 multi-source LightGBM height fusion model (`pipeline/height_features.py`, `pipeline/height_fusion.py`).
+- **Restrictions.** CC BY-NC 4.0 limits use of the licensed material to non-commercial purposes. The effect on the combined ODbL database is unresolved.
+
+### Overture Maps buildings
+
+- **Citation:** Overture Maps Foundation. *Overture Maps* buildings theme. <https://docs.overturemaps.org/attribution/>
+- **Version:** release `2026-12-16.0`, accessed 2026-12-27 from AWS Open Data (`s3://overturemaps-us-west-2`).
+- **Licence:** [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (buildings theme).
+- **Attribution asked:** credit Overture Maps Foundation, OpenStreetMap contributors and the providers listed at <https://docs.overturemaps.org/attribution/>.
+- **Used for:** building semantic tags (`subtype`, `class`) and footprint-overlap features in the v1.1.0 multi-source LightGBM height fusion model (`pipeline/height_features.py`, `pipeline/height_fusion.py`).
+- **Restrictions:** share-alike under ODbL 1.0.
+
+### Copernicus DEM GLO-30
+
+- **Citation:** European Space Agency / Airbus. *Copernicus DEM GLO-30* (TanDEM-X 2011-2015), via AWS Open Data. <https://registry.opendata.aws/copernicus-dem/>
+- **Version:** 30 m COG tiles covering Singapore, accessed 2026-12-27.
+- **Licence:** [Copernicus DEM licence](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf): free to distribute and adapt.
+- **Attribution asked:** for modified data, "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". The wording in the download record is shorter than this.
+- **Used for:** surface-minus-ground (`GLO-30 − GEDTM30`) height features in `pipeline/height_features.py` and `pipeline/height_fusion.py`.
+- **Restrictions:** retain the required notice above.
 
 ### KartaView street photos
 
 - **Citation:** Grab and KartaView contributors. *KartaView* 360° street imagery. <https://kartaview.org/>, API `api.kartaview.org`.
-- **Version:** photos viewed up to 2026-12-27; each has its own capture date.
+- **Version:** photos harvested and viewed through 2026-12-28; each has its own capture date.
 - **Licence:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). The [terms](https://kartaview.org/terms) say Grab licenses "the street images made available on KartaView and 3D spatial data" under it.
 - **Attribution asked:** "You are free to copy, distribute, transmit and adapt data on KartaView, as long as you comply with the applicable open source license and credit Grab and the KartaView contributors. We require that you use the credit "© Grab and KartaView Contributors"."
-- **Used for:** reading roof heights to calibrate and check the height rules, and to set some building heights directly (`pipeline/checked_boonlay.json`). **No photos are shipped.**
-- **Restrictions:** attribution and share-alike. The terms do not say whether a height measured from a photo counts as adapted material. Not verified.
+- **Used for:** extracting **89,075** zero-pitch tilt-shift facade crops covering **57,740** Singapore buildings (`pipeline/cv_harvest.py`), training and evaluating the street-level floor-counting CNN ensemble (`ConvNeXt-Tiny` + `ResNet-34`, `pipeline/cv_levels.py`), and precision-weighted height confirmation (`pipeline/cv_confirm.py`; **37,590** photo-confirmed buildings in Singapore, **3,555** in Boon Lay), plus manual height checks (`pipeline/checked_boonlay.json`). Combined with the LightGBM fusion model, default (`guess`) heights dropped from 64,800 (48.8%) to 977 (0.7%, thin roofs and bridges only; 0% of solid buildings across 132,740 total; 164 thin-roof guesses in Boon Lay out of 8,527 buildings). **No photos are shipped.**
+- **Restrictions:** attribution and share-alike. The terms do not say whether a floor count or height derived from a photo counts as adapted material. Not verified.
+
+### NParks street and park trees (Trees.sg via sgtreesdata)
+
+- **Citation:** National Parks Board (NParks). *Trees.sg* managed tree inventory, mirrored by cheeaun as *sgtreesdata* [data set]. <https://github.com/cheeaun/sgtreesdata>
+- **Version:** snapshot 2021-10-22 (repository archive timestamp), accessed 2026-12-27. **455,530** managed street and park trees included in the Singapore map (**38,868** in Boon Lay).
+- **Reuse terms.** The mirror credits © Trees.sg / National Parks Board (NParks) but states no reuse licence. The Singapore Open Data Licence for the separate parks and nature ways datasets does not establish permission for this inventory. Verify the applicable terms with NParks or obtain written permission covering the records and derived crowns before redistribution.
+- **Used for:** individual street and park tree positions, species-based crown radii, clear trunk height and total height (`pipeline/fetch_foliage.py`, `pipeline/build.py`). Covers managed street and park trees only; forests and private land are represented by the canopy height and land-cover layers.
 
 ## Fetched by the scripts but not in the released map
 
-- **NParks tree records via sgtreesdata.** cheeaun (snapshot 2021-10-22). *sgtreesdata* [data set]. <https://github.com/cheeaun/sgtreesdata>. The README states **no licence**; its copyright line reads "© Trees.sg © National Parks Board". Left out of the release. NParks' own terms for this data were not verified.
-- **GlobalBuildingAtlas LoD1.** Zhu, X. X., Chen, S., Zhang, F., Shi, Y. & Wang, Y. (2025). GlobalBuildingAtlas: an open global and complete dataset of building polygons, heights and LoD1 3D models. *Earth System Science Data* 17, 6647-6668. <https://doi.org/10.5194/essd-17-6647-2025>. Licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (footprints from OSM and Microsoft are ODbL) per the [repository](https://github.com/zhu-xlab/GlobalBuildingAtlas). Non-commercial. The original data page (mediaTUM 1782307) blocked automated access: not verified. Fetched through the Source Cooperative mirror.
-- **Overture Maps buildings.** Overture Maps Foundation, release 2026-12-16.0. <https://docs.overturemaps.org/attribution/>. ODbL 1.0; credit OpenStreetMap contributors and the other listed providers.
-- **Copernicus DEM GLO-30.** European Space Agency / Airbus, *Copernicus DEM GLO-30*, TanDEM-X 2011-2015, via <https://registry.opendata.aws/copernicus-dem/>. [Licence](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf): free to distribute and adapt. Notice for modified data: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". The wording in the download record is shorter than this.
 - **JAXA ALOS PALSAR-2 25 m mosaic (HV), 2021.** © JAXA, via <https://planetarycomputer.microsoft.com/dataset/alos-palsar-mosaic> (listed there as "proprietary"). [JAXA research data terms](https://earth.jaxa.jp/en/data/policy/) allow free use and distribution with credit, and ask for notice before commercial use. Whether these are the exact terms for the mosaic was not verified.
 - **Hansen treecover2000.** Same citation and licence as Hansen above.
 - **NParks Parks and Nature Reserves; Nature Ways.** National Parks Board, data.gov.sg datasets `d_77d7ec97be83d44f61b85454f844382f` and `d_af948e3f29cd12bc8b0caea19ae68286`, accessed 2026-12-27. Singapore Open Data Licence 1.0.
@@ -224,11 +254,17 @@ The installer carries a map built by combining and processing the sources above.
 
 **CC BY 4.0 layers** (terrain, canopy height, Singapore ecosystems map, WorldCover, land use, Hansen, Sentinel-1). Each needs credit, a licence link and a note that it was changed. The [OSM Foundation](https://osmfoundation.org/wiki/Licence/Licence_Compatibility) holds that CC BY licences have terms that make them incompatible with OpenStreetMap without an explicit waiver. That statement is about adding data to OpenStreetMap; whether it affects releasing a combined database under the ODbL is not verified.
 
-**Google Open Buildings.** Choosing the ODbL option matches the rest of the building database.
+**Google Open Buildings and Overture Maps.** Choosing the ODbL option for Google Open Buildings and using Overture Maps buildings under ODbL 1.0 matches the rest of the building database.
 
-**Singapore Open Data Licence.** Distribution and adaptation are allowed with the notice and link. But it limits sub-licensing to what users need to use the application, and gives "Downstream Sub-Licensees" no rights. The ODbL gives recipients the right to pass the database on. How these fit for HDB-derived heights and footprints is **uncertain**; the providers do not address it.
+**GlobalBuildingAtlas LoD1 and the building database.** The height model uses LoD1 features to generate estimates for individual OSM buildings. The package includes those estimates in the building database. [CC BY-NC 4.0 §2(a)(1)](https://creativecommons.org/licenses/by-nc/4.0/legalcode.en) limits reuse of licensed material to non-commercial purposes. [ODbL §§4.4 and 4.8](https://opendatacommons.org/licenses/odbl/1-0/) require compatible terms for public use of a derivative database and prohibit added restrictions. A non-commercial restriction on the combined database would conflict with those obligations. Whether the estimates themselves carry that restriction remains unresolved. Before redistribution, document why the estimates can be distributed under the ODbL or obtain compatible permission from the rights holders. Attribution and a non-commercial label alone cannot resolve this conflict.
 
-**KartaView (CC BY-SA 4.0).** Credit "© Grab and KartaView Contributors". If the photo-derived heights count as adapted material, share-alike would apply to them. CC BY-SA is not the ODbL, and the OSM Foundation lists it as incompatible with OpenStreetMap. This is **uncertain**.
+**Copernicus DEM GLO-30.** Free to distribute and adapt with the required WorldDEM-30 notice shown in the attribution block below.
+
+**Singapore Open Data Licence (HDB and electoral data).** Distribution and adaptation are allowed with the notice and link. The licence limits sublicensing to what users need to use the application and gives downstream sublicensees no rights. How these conditions fit with ODbL redistribution for HDB-derived heights and footprints remains **uncertain**.
+
+**Trees.sg / NParks.** The mirror provides attribution only. Permission to redistribute the inventory or derived crowns remains unverified.
+
+**KartaView (CC BY-SA 4.0).** Credit "© Grab and KartaView Contributors". No photos are shipped. The Singapore map marks 37,590 buildings as confirmed, including manual checks. If photo-derived floor counts or heights count as adapted material, share-alike would apply to them. CC BY-SA is not the ODbL, and the OSM Foundation lists it as incompatible with OpenStreetMap. This is **uncertain**.
 
 **Copernicus Sentinel.** Show "Contains modified Copernicus Sentinel data" with the years.
 
@@ -241,7 +277,7 @@ The installer carries a map built by combining and processing the sources above.
 ```text
 Map data
 
-© OpenStreetMap contributors. The building database is available under the Open Database License (ODbL) 1.0:
+© OpenStreetMap contributors. The OpenStreetMap data is available under the Open Database License (ODbL) 1.0:
 https://opendatacommons.org/licenses/odbl/1-0/  https://www.openstreetmap.org/copyright
 
 Contains information from HDB Property Information, HDB Existing Building (Housing & Development Board) and
@@ -249,7 +285,12 @@ Electoral Boundary 2025 (Elections Department), accessed on 27 December 2026 fro
 available under the terms of the Singapore Open Data Licence version 1.0:
 https://data.gov.sg/open-data-licence
 
+Street and park trees: © Trees.sg / National Parks Board (NParks), snapshot 2021-10-22 via
+https://github.com/cheeaun/sgtreesdata. The mirror states no reuse licence. Redistribution rights are unverified.
+
 Terrain: GEDTM30 v1.1, OpenGeoHub (Ho & Hengl 2025), CC BY 4.0, modified.
+Surface elevation (height model): produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence
+and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 Canopy height: Meta and World Resources Institute, High Resolution Canopy Height Maps v1 (2024; source imagery
 (c) 2016 Maxar) and v2 (2026; source imagery Vantor), accessed 27 December 2026, CC BY 4.0, modified.
 Land cover: Gaw, Yee & Richards (2019), doi:10.3390/data4030116, CC BY 4.0, modified.
@@ -258,10 +299,15 @@ consortium. CC BY 4.0, modified.
 Land use 2023: Impact Observatory, Microsoft and Esri, CC BY 4.0, modified.
 Forest change: Source: Hansen/UMD/Google/USGS/NASA (GFC-2025-v1.13), CC BY 4.0, modified.
 Building heights: Google Open Buildings 2.5D Temporal v1, used under ODbL 1.0.
-Height checks: (c) Grab and KartaView Contributors, CC BY-SA 4.0.
+Building heights: GlobalBuildingAtlas LoD1 (Zhu, Chen, Zhang, Shi & Wang 2025, doi:10.5194/essd-17-6647-2025),
+CC BY-NC 4.0 (non-commercial), modified.
+Building attributes: Overture Maps Foundation (release 2026-12-16.0), ODbL 1.0, © OpenStreetMap contributors and
+Overture Maps providers (https://docs.overturemaps.org/attribution/).
+Street-level floor counts and height checks: © Grab and KartaView Contributors, CC BY-SA 4.0.
 Contains modified Copernicus Sentinel data 2025-2026. Sentinel-1 RTC: Catalyst / Microsoft, CC BY 4.0.
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
 CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 
 Live services

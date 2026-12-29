@@ -1,7 +1,8 @@
 ## @file fetch_heights.py
 #  @brief Download independent building height data for one region.
 #
-#  build.py uses only the Google layer. GlobalBuildingAtlas and Overture are fetched for comparison.
+#  build.py reads the Google layer directly; Google, GlobalBuildingAtlas LoD1 (CC BY-NC 4.0, non-commercial)
+#  and Overture are consumed by height_features.py and height_fusion.py for multi-source height fusion.
 
 """Fetch independent building-height datasets for one region into data/raw/<region>/.
 
@@ -140,7 +141,7 @@ def write_geojson(path, result, keys, fix=lambda row: row):
 
 
 def fetch_gba(d, box):
-    """! @brief GlobalBuildingAtlas LoD1 buildings (gba.geojson). Not used by build.py.
+    """! @brief GlobalBuildingAtlas LoD1 buildings (gba.geojson; CC BY-NC 4.0, non-commercial). Consumed by height_features.py and height_fusion.py.
     @param d Folder data/raw/REGION that receives the file.
     @param box Padded region box in SVY21 metres (e0, n0, e1, n1).
     @return Provenance record stored in the *_sources.json file."""
@@ -175,7 +176,7 @@ def height_origin(sources, prop):
 
 
 def fetch_overture(d, box):
-    """! @brief Overture Maps buildings of the latest release (overture.geojson). Not used by build.py.
+    """! @brief Overture Maps buildings of the latest release (overture.geojson). Consumed by height_features.py and height_fusion.py.
     @param d Folder data/raw/REGION that receives the file.
     @param box Padded region box in SVY21 metres (e0, n0, e1, n1).
     @return Provenance record stored in the *_sources.json file."""

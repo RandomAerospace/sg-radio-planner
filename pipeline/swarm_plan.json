@@ -1,0 +1,1328 @@
+{
+  "version": 1,
+  "region": "singapore",
+  "description": "Island-wide KartaView 360 swarm plan for leak-free 5-channel CV building-level estimation",
+  "existing_cache_audit": {
+    "cached_panoramas_jpg": 3333,
+    "cached_query_files_json": 3310,
+    "unique_photos_in_queries": 27065,
+    "unique_sphere_photos_in_queries": 12710,
+    "already_indexed_undownloaded_sphere_photos": 9377,
+    "cached_clusters": [
+      {
+        "name": "Boon Lay / Jurong West / Pioneer",
+        "panos": 2287,
+        "svy21_box": [
+          10088,
+          32725,
+          18559,
+          40601
+        ],
+        "wgs84_center": [
+          1.3413,
+          103.7122
+        ]
+      },
+      {
+        "name": "Yishun",
+        "panos": 312,
+        "svy21_box": [
+          27007,
+          44024,
+          30216,
+          47113
+        ],
+        "wgs84_center": [
+          1.4294,
+          103.8372
+        ]
+      },
+      {
+        "name": "CBD / Chinatown / Tanjong Pagar",
+        "panos": 302,
+        "svy21_box": [
+          28489,
+          28333,
+          31170,
+          31236
+        ],
+        "wgs84_center": [
+          1.2845,
+          103.8458
+        ]
+      },
+      {
+        "name": "East Coast / Marine Parade / Katong",
+        "panos": 217,
+        "svy21_box": [
+          34497,
+          30853,
+          38276,
+          33510
+        ],
+        "wgs84_center": [
+          1.3101,
+          103.9049
+        ]
+      },
+      {
+        "name": "Serangoon Gardens",
+        "panos": 215,
+        "svy21_box": [
+          30852,
+          37766,
+          32877,
+          39792
+        ],
+        "wgs84_center": [
+          1.369,
+          103.8695
+        ]
+      }
+    ],
+    "buildings_within_15_150m_of_cached_jpg": {
+      "total_all": 20557,
+      "total_non_thin": 20253,
+      "gt_hdb_plus_osm_levels": {
+        "total": 7766,
+        "hdb": 2697,
+        "osm_levels": 5069,
+        "by_floors": {
+          "1-2": 2337,
+          "3-4": 1498,
+          "5-8": 824,
+          "9-12": 1046,
+          "13-18": 1572,
+          "19-25": 363,
+          "26-40": 108,
+          "41+": 17
+        }
+      },
+      "osm_height": 1938,
+      "unmapped_guess_plus_satellite": {
+        "total": 10537,
+        "small_lt400m2": 7936,
+        "mid_400_1200m2": 1462,
+        "big_ge1200m2": 1139
+      }
+    },
+    "buildings_within_15_150m_of_all_q_sphere": {
+      "total_non_thin": 26269,
+      "gt_total": 9747,
+      "gt_by_floors": {
+        "1-2": 3238,
+        "3-4": 1912,
+        "5-8": 995,
+        "9-12": 1212,
+        "13-18": 1771,
+        "19-25": 455,
+        "26-40": 145,
+        "41+": 18
+      },
+      "unmapped_total": 14054
+    },
+    "island_wide_non_thin_totals": {
+      "total": 130810,
+      "gt_total": 41756,
+      "gt_by_floors": {
+        "1-2": 12211,
+        "3-4": 8371,
+        "5-8": 4715,
+        "9-12": 5369,
+        "13-18": 7552,
+        "19-25": 2260,
+        "26-40": 1149,
+        "41+": 123
+      },
+      "osm_height": 3609,
+      "unmapped_total": 85433,
+      "unmapped_by_size": {
+        "small_lt400m2": 65191,
+        "mid_400_1200m2": 12646,
+        "big_ge1200m2": 7596
+      }
+    }
+  },
+  "cv_projection_spec": {
+    "recommended_projection": "zero_pitch_asymmetric_rectilinear_tilt_shift",
+    "vertical_elev_deg": [
+      -6.0,
+      46.0
+    ],
+    "horizontal_az_deg": [
+      -24.0,
+      24.0
+    ],
+    "channels": [
+      "R (0-1)",
+      "G (0-1)",
+      "B (0-1)",
+      "target_building_azimuth_mask (exact 2D/column footprint angular span wrapped to [-pi, pi], or ray-hit mask)",
+      "z_rel_m = zc + s * v(row) - zq (exact across fronto-parallel facade in zero-pitch tilt-shift; must use 2D E(row,col) if pitched)"
+    ],
+    "zenith_mask_empirical_deg": {
+      "panos_with_black_zenith_cap_pct": 98.3,
+      "median_edge_deg": 42.7,
+      "p10_edge_deg": 41.7,
+      "worst_azimuth_median_deg": 40.4,
+      "worst_azimuth_p10_deg": 33.3,
+      "camera_tilt_p2p_median_deg": 4.2,
+      "camera_tilt_p2p_p90_deg": 10.5
+    },
+    "recommended_camera_distance_m": [
+      15.0,
+      180.0
+    ],
+    "leak_free_requirements": [
+      "Remove ALL dependence on prior modelled height h from pick_view (distance filter, occlusion ray height, and view scoring).",
+      "Sample diverse distances (e.g., near 18-55m + mid 55-110m + far 110-180m) so s cannot leak target levels and tall 30-50+ storey roofs stay below 40 deg zenith cap.",
+      "Use fixed FOV independent of h; zero-pitch asymmetric rectilinear (u in [-tan24, +tan24], v in [-tan6, +tan46]) eliminates keystoning and makes z_rel strictly linear in row.",
+      "Use np.floor(...).astype(int) % W (or bilinear wrap) instead of .astype(int) % W to avoid 1-px seam glitch at A = -pi.",
+      "Do NOT use street_ruler.py line 91 formula f*tan(a)*cos(p0) (buggy off v=0); compute building azimuth span with wrapped delta-angles in [-pi, pi]."
+    ]
+  },
+  "swarm_summary": {
+    "num_zones": 20,
+    "total_area_km2": 275.6,
+    "pairwise_overlap_km2": 0.0,
+    "recommended_api_lattice": "step=100m, radius=75m (fast sweep) or step=80m, radius=60m (dense sweep); note street_ruler.photos_in defaults to step=50m, radius=40m",
+    "est_total_api_queries_step100": 33936,
+    "est_total_api_queries_step80": 51802,
+    "coverage_zones_only": {
+      "total_non_thin": 86343,
+      "pct_of_island": 66.0,
+      "unmapped_total": 53932,
+      "pct_of_unmapped": 63.1,
+      "gt_by_floors": {
+        "1-2": 8047,
+        "3-4": 6052,
+        "5-8": 3335,
+        "9-12": 3863,
+        "13-18": 5044,
+        "19-25": 1747,
+        "26-40": 1055,
+        "41+": 122
+      },
+      "osm_height": 3141
+    },
+    "coverage_zones_plus_existing_cache": {
+      "total_non_thin": 98073,
+      "pct_of_island": 75.0,
+      "unmapped_total": 60506,
+      "pct_of_unmapped": 70.8,
+      "gt_by_floors": {
+        "1-2": 9340,
+        "3-4": 6784,
+        "5-8": 3818,
+        "9-12": 4614,
+        "13-18": 6293,
+        "19-25": 1943,
+        "26-40": 1078,
+        "41+": 122
+      },
+      "osm_height": 3253
+    }
+  },
+  "zones": [
+    {
+      "id": "river_valley_orchard",
+      "name": "River Valley / Orchard / Tiong Bahru",
+      "priority": 1,
+      "svy21_box": [
+        24800,
+        29800,
+        27500,
+        32500
+      ],
+      "wgs84_center": [
+        1.29798,
+        103.8167
+      ],
+      "wgs84_bbox": [
+        103.80457,
+        1.28577,
+        103.82883,
+        1.31019
+      ],
+      "area_km2": 7.29,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 961,
+      "est_api_queries_step80": 1444,
+      "buildings": {
+        "total_non_thin": 2139,
+        "unmapped_total": 1295,
+        "unmapped_by_size": {
+          "small_lt400m2": 773,
+          "mid_400_1200m2": 460,
+          "big_ge1200m2": 62
+        },
+        "gt_total": 818,
+        "gt_by_floors": {
+          "1-2": 170,
+          "3-4": 120,
+          "5-8": 142,
+          "9-12": 79,
+          "13-18": 63,
+          "19-25": 102,
+          "26-40": 83,
+          "41+": 59
+        },
+        "osm_height": 26,
+        "top_unmapped_kinds": {
+          "yes": 1038,
+          "detached": 129,
+          "house": 70,
+          "residential": 14,
+          "apartments": 10
+        }
+      },
+      "purpose": "Top 41+ storey (55+) & 26-40 storey (100+) luxury condo/tower cluster plus central unmapped residential; 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "cbd_marina_bugis",
+      "name": "CBD / Chinatown / Bugis / Rochor",
+      "priority": 1,
+      "svy21_box": [
+        27500,
+        27500,
+        30400,
+        32200
+      ],
+      "wgs84_center": [
+        1.28623,
+        103.84185
+      ],
+      "wgs84_bbox": [
+        103.82883,
+        1.26497,
+        103.85488,
+        1.30748
+      ],
+      "area_km2": 13.63,
+      "cached_panos_in_box": 263,
+      "est_api_queries_step100": 1683,
+      "est_api_queries_step80": 2583,
+      "buildings": {
+        "total_non_thin": 6146,
+        "unmapped_total": 1375,
+        "unmapped_by_size": {
+          "small_lt400m2": 1121,
+          "mid_400_1200m2": 168,
+          "big_ge1200m2": 86
+        },
+        "gt_total": 2734,
+        "gt_by_floors": {
+          "1-2": 1120,
+          "3-4": 658,
+          "5-8": 301,
+          "9-12": 183,
+          "13-18": 139,
+          "19-25": 182,
+          "26-40": 124,
+          "41+": 27
+        },
+        "osm_height": 2037,
+        "top_unmapped_kinds": {
+          "yes": 1160,
+          "house": 46,
+          "apartments": 36,
+          "train_station": 34,
+          "retail": 22
+        }
+      },
+      "purpose": "Core CBD skyscrapers (41+ & 26-40 floors), 2,000+ osm_height towers, 1,650+ GT 1-4 heritage shophouses; densify existing 263 panos",
+      "target": "train_balance"
+    },
+    {
+      "id": "toa_payoh_novena",
+      "name": "Novena / Balestier / Toa Payoh / Potong Pasir",
+      "priority": 1,
+      "svy21_box": [
+        27500,
+        32200,
+        32500,
+        35000
+      ],
+      "wgs84_center": [
+        1.32014,
+        103.85129
+      ],
+      "wgs84_bbox": [
+        103.82883,
+        1.30748,
+        103.87375,
+        1.3328
+      ],
+      "area_km2": 14.0,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1728,
+      "est_api_queries_step80": 2613,
+      "buildings": {
+        "total_non_thin": 6757,
+        "unmapped_total": 3069,
+        "unmapped_by_size": {
+          "small_lt400m2": 2542,
+          "mid_400_1200m2": 383,
+          "big_ge1200m2": 144
+        },
+        "gt_total": 3629,
+        "gt_by_floors": {
+          "1-2": 1553,
+          "3-4": 854,
+          "5-8": 352,
+          "9-12": 231,
+          "13-18": 231,
+          "19-25": 193,
+          "26-40": 212,
+          "41+": 3
+        },
+        "osm_height": 59,
+        "top_unmapped_kinds": {
+          "yes": 1894,
+          "house": 577,
+          "residential": 159,
+          "terrace": 85,
+          "apartments": 72
+        }
+      },
+      "purpose": "Premier dual-bucket training zone: 2,400+ GT 1-4 shophouses/landed AND 210+ GT 26-40 / 190+ GT 19-25 HDB/condos + 3,000+ unmapped; 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "bedok_frankel_kembangan",
+      "name": "Bedok / Kembangan / Frankel / Siglap",
+      "priority": 1,
+      "svy21_box": [
+        35000,
+        32500,
+        40000,
+        35000
+      ],
+      "wgs84_center": [
+        1.3215,
+        103.91868
+      ],
+      "wgs84_bbox": [
+        103.89622,
+        1.31019,
+        103.94115,
+        1.3328
+      ],
+      "area_km2": 12.5,
+      "cached_panos_in_box": 73,
+      "est_api_queries_step100": 1566,
+      "est_api_queries_step80": 2412,
+      "buildings": {
+        "total_non_thin": 9929,
+        "unmapped_total": 7674,
+        "unmapped_by_size": {
+          "small_lt400m2": 6775,
+          "mid_400_1200m2": 780,
+          "big_ge1200m2": 119
+        },
+        "gt_total": 2241,
+        "gt_by_floors": {
+          "1-2": 876,
+          "3-4": 593,
+          "5-8": 199,
+          "9-12": 198,
+          "13-18": 284,
+          "19-25": 57,
+          "26-40": 34,
+          "41+": 0
+        },
+        "osm_height": 14,
+        "top_unmapped_kinds": {
+          "yes": 4979,
+          "residential": 1936,
+          "house": 342,
+          "commercial": 126,
+          "apartments": 105
+        }
+      },
+      "purpose": "#1 highest concentration of unmapped buildings in Singapore (~7,600 unmapped landed/low-rise + 1,470 GT 1-4); barely cached",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "bukit_merah_redhill_dawson",
+      "name": "Bukit Merah / Redhill / Dawson / Telok Blangah",
+      "priority": 1,
+      "svy21_box": [
+        24800,
+        27200,
+        27500,
+        29800
+      ],
+      "wgs84_center": [
+        1.27402,
+        103.8167
+      ],
+      "wgs84_bbox": [
+        103.80457,
+        1.26226,
+        103.82883,
+        1.28578
+      ],
+      "area_km2": 7.02,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 930,
+      "est_api_queries_step80": 1406,
+      "buildings": {
+        "total_non_thin": 1003,
+        "unmapped_total": 324,
+        "unmapped_by_size": {
+          "small_lt400m2": 206,
+          "mid_400_1200m2": 73,
+          "big_ge1200m2": 45
+        },
+        "gt_total": 672,
+        "gt_by_floors": {
+          "1-2": 101,
+          "3-4": 83,
+          "5-8": 125,
+          "9-12": 119,
+          "13-18": 89,
+          "19-25": 86,
+          "26-40": 62,
+          "41+": 7
+        },
+        "osm_height": 7,
+        "top_unmapped_kinds": {
+          "yes": 224,
+          "house": 36,
+          "greenhouse": 12,
+          "detached": 10,
+          "semidetached_house": 8
+        }
+      },
+      "purpose": "Dense 26-40+ storey Dawson/Redhill/Bukit Merah HDB & condos (90+ GT 19-25, 75+ GT 26-40, 13 GT 41+); 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "kallang_geylang_katong",
+      "name": "Kallang / Geylang / Mountbatten / Katong",
+      "priority": 1,
+      "svy21_box": [
+        30400,
+        29800,
+        35000,
+        32200
+      ],
+      "wgs84_center": [
+        1.29663,
+        103.87555
+      ],
+      "wgs84_bbox": [
+        103.85488,
+        1.28578,
+        103.89622,
+        1.30748
+      ],
+      "area_km2": 11.04,
+      "cached_panos_in_box": 20,
+      "est_api_queries_step100": 1400,
+      "est_api_queries_step80": 2108,
+      "buildings": {
+        "total_non_thin": 3207,
+        "unmapped_total": 1995,
+        "unmapped_by_size": {
+          "small_lt400m2": 1777,
+          "mid_400_1200m2": 179,
+          "big_ge1200m2": 39
+        },
+        "gt_total": 680,
+        "gt_by_floors": {
+          "1-2": 244,
+          "3-4": 117,
+          "5-8": 72,
+          "9-12": 39,
+          "13-18": 73,
+          "19-25": 76,
+          "26-40": 51,
+          "41+": 8
+        },
+        "osm_height": 528,
+        "top_unmapped_kinds": {
+          "yes": 1880,
+          "semidetached_house": 33,
+          "detached": 21,
+          "school": 11,
+          "apartments": 10
+        }
+      },
+      "purpose": "Dense 2-4 storey shophouses/walk-ups, 41+ & 26-40 riverfront/Tanjong Rhu condos, 2,500+ unmapped buildings; 20 cached panos at audit time",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "bukit_timah_holland",
+      "name": "Bukit Timah / Holland / Sixth Ave / Dunearn",
+      "priority": 1,
+      "svy21_box": [
+        22500,
+        32500,
+        27500,
+        35200
+      ],
+      "wgs84_center": [
+        1.3224,
+        103.80636
+      ],
+      "wgs84_bbox": [
+        103.7839,
+        1.31019,
+        103.82883,
+        1.33461
+      ],
+      "area_km2": 13.5,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1674,
+      "est_api_queries_step80": 2546,
+      "buildings": {
+        "total_non_thin": 7925,
+        "unmapped_total": 6884,
+        "unmapped_by_size": {
+          "small_lt400m2": 5228,
+          "mid_400_1200m2": 1505,
+          "big_ge1200m2": 151
+        },
+        "gt_total": 998,
+        "gt_by_floors": {
+          "1-2": 424,
+          "3-4": 316,
+          "5-8": 128,
+          "9-12": 71,
+          "13-18": 23,
+          "19-25": 13,
+          "26-40": 23,
+          "41+": 0
+        },
+        "osm_height": 43,
+        "top_unmapped_kinds": {
+          "yes": 3615,
+          "house": 2614,
+          "detached": 192,
+          "residential": 120,
+          "semidetached_house": 85
+        }
+      },
+      "purpose": "Highest density of unmapped detached/semi-D/GCB landed & mid-sized condos (~6,500 unmapped, 1,430 mid 400-1200m2); 0 cached panos at audit time",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "hougang_kovan_serangoon",
+      "name": "Serangoon / Kovan / Hougang / Paya Lebar",
+      "priority": 2,
+      "svy21_box": [
+        32500,
+        35000,
+        35500,
+        40000
+      ],
+      "wgs84_center": [
+        1.35541,
+        103.88723
+      ],
+      "wgs84_bbox": [
+        103.87375,
+        1.3328,
+        103.90071,
+        1.37802
+      ],
+      "area_km2": 15.0,
+      "cached_panos_in_box": 59,
+      "est_api_queries_step100": 1836,
+      "est_api_queries_step80": 2814,
+      "buildings": {
+        "total_non_thin": 8374,
+        "unmapped_total": 6364,
+        "unmapped_by_size": {
+          "small_lt400m2": 5560,
+          "mid_400_1200m2": 599,
+          "big_ge1200m2": 205
+        },
+        "gt_total": 1949,
+        "gt_by_floors": {
+          "1-2": 615,
+          "3-4": 396,
+          "5-8": 221,
+          "9-12": 214,
+          "13-18": 489,
+          "19-25": 14,
+          "26-40": 0,
+          "41+": 0
+        },
+        "osm_height": 61,
+        "top_unmapped_kinds": {
+          "yes": 4526,
+          "house": 1501,
+          "commercial": 67,
+          "residential": 63,
+          "industrial": 54
+        }
+      },
+      "purpose": "Massive unmapped landed + Ubi/Tai Seng industrial/commercial mix (~6,150 unmapped incl. 200+ big industrial, 1,000+ GT 1-4)",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "seletar_yck_amk_east",
+      "name": "Seletar Hills / Yio Chu Kang / Fernvale",
+      "priority": 2,
+      "svy21_box": [
+        30000,
+        40000,
+        33000,
+        42800
+      ],
+      "wgs84_center": [
+        1.39068,
+        103.86477
+      ],
+      "wgs84_bbox": [
+        103.85129,
+        1.37802,
+        103.87825,
+        1.40334
+      ],
+      "area_km2": 8.4,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1088,
+      "est_api_queries_step80": 1638,
+      "buildings": {
+        "total_non_thin": 5672,
+        "unmapped_total": 4522,
+        "unmapped_by_size": {
+          "small_lt400m2": 4340,
+          "mid_400_1200m2": 142,
+          "big_ge1200m2": 40
+        },
+        "gt_total": 1148,
+        "gt_by_floors": {
+          "1-2": 125,
+          "3-4": 803,
+          "5-8": 52,
+          "9-12": 4,
+          "13-18": 46,
+          "19-25": 93,
+          "26-40": 25,
+          "41+": 0
+        },
+        "osm_height": 2,
+        "top_unmapped_kinds": {
+          "yes": 3619,
+          "house": 540,
+          "semidetached_house": 168,
+          "residential": 109,
+          "detached": 45
+        }
+      },
+      "purpose": "#2 single highest unmapped landed cluster (4,500+ unmapped, 920+ GT 1-4); 0 cached panos at audit time",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "bishan_amk_thomson",
+      "name": "Bishan / Ang Mo Kio / Upper Thomson",
+      "priority": 2,
+      "svy21_box": [
+        27500,
+        35000,
+        30500,
+        40000
+      ],
+      "wgs84_center": [
+        1.35541,
+        103.8423
+      ],
+      "wgs84_bbox": [
+        103.82883,
+        1.3328,
+        103.85578,
+        1.37802
+      ],
+      "area_km2": 15.0,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1836,
+      "est_api_queries_step80": 2814,
+      "buildings": {
+        "total_non_thin": 6197,
+        "unmapped_total": 4538,
+        "unmapped_by_size": {
+          "small_lt400m2": 4158,
+          "mid_400_1200m2": 236,
+          "big_ge1200m2": 144
+        },
+        "gt_total": 1646,
+        "gt_by_floors": {
+          "1-2": 447,
+          "3-4": 201,
+          "5-8": 99,
+          "9-12": 365,
+          "13-18": 152,
+          "19-25": 267,
+          "26-40": 113,
+          "41+": 2
+        },
+        "osm_height": 13,
+        "top_unmapped_kinds": {
+          "yes": 2423,
+          "house": 1683,
+          "terrace": 167,
+          "school": 63,
+          "detached": 38
+        }
+      },
+      "purpose": "Balanced mix of 4,500+ unmapped Thomson landed houses + 260+ GT 19-25 & 110+ GT 26-40 Bishan/AMK HDB & condos; 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "queenstown_buonavista_clementi",
+      "name": "Queenstown / Buona Vista / One-North / Clementi",
+      "priority": 2,
+      "svy21_box": [
+        20000,
+        29800,
+        24800,
+        32500
+      ],
+      "wgs84_center": [
+        1.29798,
+        103.783
+      ],
+      "wgs84_bbox": [
+        103.76144,
+        1.28577,
+        103.80457,
+        1.31019
+      ],
+      "area_km2": 12.96,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1612,
+      "est_api_queries_step80": 2432,
+      "buildings": {
+        "total_non_thin": 2759,
+        "unmapped_total": 1354,
+        "unmapped_by_size": {
+          "small_lt400m2": 1034,
+          "mid_400_1200m2": 191,
+          "big_ge1200m2": 129
+        },
+        "gt_total": 1273,
+        "gt_by_floors": {
+          "1-2": 356,
+          "3-4": 269,
+          "5-8": 264,
+          "9-12": 151,
+          "13-18": 75,
+          "19-25": 86,
+          "26-40": 63,
+          "41+": 9
+        },
+        "osm_height": 132,
+        "top_unmapped_kinds": {
+          "yes": 988,
+          "house": 151,
+          "residential": 52,
+          "university": 24,
+          "terrace": 21
+        }
+      },
+      "purpose": "High-rise Queenstown/Clementi HDB & One-North R&D towers (15+ GT 41+, 90+ GT 26-40, 100+ GT 19-25) + NUS/landed; 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "tuas_gul_industrial",
+      "name": "Tuas / Gul Industrial Estate",
+      "priority": 2,
+      "svy21_box": [
+        5000,
+        31500,
+        10000,
+        35000
+      ],
+      "wgs84_center": [
+        1.31697,
+        103.64912
+      ],
+      "wgs84_bbox": [
+        103.62665,
+        1.30114,
+        103.67158,
+        1.3328
+      ],
+      "area_km2": 17.5,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 2106,
+      "est_api_queries_step80": 3216,
+      "buildings": {
+        "total_non_thin": 1703,
+        "unmapped_total": 1613,
+        "unmapped_by_size": {
+          "small_lt400m2": 280,
+          "mid_400_1200m2": 478,
+          "big_ge1200m2": 855
+        },
+        "gt_total": 78,
+        "gt_by_floors": {
+          "1-2": 36,
+          "3-4": 34,
+          "5-8": 8,
+          "9-12": 0,
+          "13-18": 0,
+          "19-25": 0,
+          "26-40": 0,
+          "41+": 0
+        },
+        "osm_height": 12,
+        "top_unmapped_kinds": {
+          "yes": 1324,
+          "industrial": 265,
+          "warehouse": 6,
+          "train_station": 4,
+          "office": 3
+        }
+      },
+      "purpose": "#1 highest concentration of BIG unmapped industrial/warehouse/factory buildings (855 big >=1200m2, 478 mid); 0 cached panos at audit time",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "punggol_sengkang",
+      "name": "Sengkang / Punggol New Town",
+      "priority": 2,
+      "svy21_box": [
+        33000,
+        40000,
+        37500,
+        44500
+      ],
+      "wgs84_center": [
+        1.39837,
+        103.89847
+      ],
+      "wgs84_bbox": [
+        103.87825,
+        1.37802,
+        103.91868,
+        1.41872
+      ],
+      "area_km2": 20.25,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 2401,
+      "est_api_queries_step80": 3721,
+      "buildings": {
+        "total_non_thin": 3019,
+        "unmapped_total": 568,
+        "unmapped_by_size": {
+          "small_lt400m2": 430,
+          "mid_400_1200m2": 48,
+          "big_ge1200m2": 90
+        },
+        "gt_total": 2429,
+        "gt_by_floors": {
+          "1-2": 427,
+          "3-4": 135,
+          "5-8": 229,
+          "9-12": 79,
+          "13-18": 1362,
+          "19-25": 183,
+          "26-40": 14,
+          "41+": 0
+        },
+        "osm_height": 21,
+        "top_unmapped_kinds": {
+          "yes": 315,
+          "detached": 70,
+          "house": 56,
+          "school": 35,
+          "semidetached_house": 30
+        }
+      },
+      "purpose": "Dense modern 15-25 storey HDB & EC blocks (180+ GT 19-25) + unmapped terraces/schools; 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "woodlands_marsiling",
+      "name": "Woodlands / Marsiling / Admiralty",
+      "priority": 2,
+      "svy21_box": [
+        20500,
+        45500,
+        24200,
+        49800
+      ],
+      "wgs84_center": [
+        1.4472,
+        103.78255
+      ],
+      "wgs84_bbox": [
+        103.76592,
+        1.42776,
+        103.79917,
+        1.46665
+      ],
+      "area_km2": 15.91,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1927,
+      "est_api_queries_step80": 2958,
+      "buildings": {
+        "total_non_thin": 1874,
+        "unmapped_total": 650,
+        "unmapped_by_size": {
+          "small_lt400m2": 355,
+          "mid_400_1200m2": 120,
+          "big_ge1200m2": 175
+        },
+        "gt_total": 1218,
+        "gt_by_floors": {
+          "1-2": 239,
+          "3-4": 207,
+          "5-8": 120,
+          "9-12": 393,
+          "13-18": 155,
+          "19-25": 35,
+          "26-40": 69,
+          "41+": 0
+        },
+        "osm_height": 6,
+        "top_unmapped_kinds": {
+          "yes": 343,
+          "house": 162,
+          "industrial": 53,
+          "school": 42,
+          "college": 12
+        }
+      },
+      "purpose": "Northern town centre high-rise HDBs (60+ GT 26-40) + Woodlands North/Senoko West industrial (250+ big unmapped); 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "sembawang_senoko_industrial",
+      "name": "Sembawang / Senoko / Canberra Industrial",
+      "priority": 2,
+      "svy21_box": [
+        24200,
+        45500,
+        27500,
+        50000
+      ],
+      "wgs84_center": [
+        1.44811,
+        103.814
+      ],
+      "wgs84_bbox": [
+        103.79917,
+        1.42776,
+        103.82883,
+        1.46846
+      ],
+      "area_km2": 14.85,
+      "cached_panos_in_box": 54,
+      "est_api_queries_step100": 1813,
+      "est_api_queries_step80": 2806,
+      "buildings": {
+        "total_non_thin": 2806,
+        "unmapped_total": 1551,
+        "unmapped_by_size": {
+          "small_lt400m2": 927,
+          "mid_400_1200m2": 306,
+          "big_ge1200m2": 318
+        },
+        "gt_total": 1172,
+        "gt_by_floors": {
+          "1-2": 294,
+          "3-4": 56,
+          "5-8": 141,
+          "9-12": 140,
+          "13-18": 510,
+          "19-25": 19,
+          "26-40": 12,
+          "41+": 0
+        },
+        "osm_height": 83,
+        "top_unmapped_kinds": {
+          "yes": 941,
+          "house": 293,
+          "industrial": 201,
+          "detached": 26,
+          "terrace": 26
+        }
+      },
+      "purpose": "Senoko industrial belt (240+ big unmapped factories/warehouses) + Sembawang landed & new estates; 54 cached panos at audit time",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "tampines_simei_tanah_merah",
+      "name": "Tampines / Simei / Upper Changi / Tanah Merah",
+      "priority": 3,
+      "svy21_box": [
+        38500,
+        35000,
+        43500,
+        37800
+      ],
+      "wgs84_center": [
+        1.34546,
+        103.95013
+      ],
+      "wgs84_bbox": [
+        103.92767,
+        1.3328,
+        103.9726,
+        1.35812
+      ],
+      "area_km2": 14.0,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1728,
+      "est_api_queries_step80": 2613,
+      "buildings": {
+        "total_non_thin": 2840,
+        "unmapped_total": 1277,
+        "unmapped_by_size": {
+          "small_lt400m2": 824,
+          "mid_400_1200m2": 292,
+          "big_ge1200m2": 161
+        },
+        "gt_total": 1538,
+        "gt_by_floors": {
+          "1-2": 169,
+          "3-4": 209,
+          "5-8": 236,
+          "9-12": 553,
+          "13-18": 349,
+          "19-25": 18,
+          "26-40": 4,
+          "41+": 0
+        },
+        "osm_height": 25,
+        "top_unmapped_kinds": {
+          "yes": 1025,
+          "terrace": 78,
+          "house": 76,
+          "semidetached_house": 27,
+          "apartments": 11
+        }
+      },
+      "purpose": "Tampines regional centre + Changi Business Park + Simei/Upper Changi unmapped condos, landed & mid/big commercial; 0 cached panos at audit time",
+      "target": "train_balance"
+    },
+    {
+      "id": "pasir_ris_loyang_changi",
+      "name": "Pasir Ris / Loyang Industrial / Changi Village",
+      "priority": 3,
+      "svy21_box": [
+        40000,
+        37800,
+        45000,
+        40500
+      ],
+      "wgs84_center": [
+        1.37033,
+        103.96361
+      ],
+      "wgs84_bbox": [
+        103.94115,
+        1.35812,
+        103.98608,
+        1.38254
+      ],
+      "area_km2": 13.5,
+      "cached_panos_in_box": 0,
+      "est_api_queries_step100": 1674,
+      "est_api_queries_step80": 2546,
+      "buildings": {
+        "total_non_thin": 3468,
+        "unmapped_total": 2251,
+        "unmapped_by_size": {
+          "small_lt400m2": 1840,
+          "mid_400_1200m2": 231,
+          "big_ge1200m2": 180
+        },
+        "gt_total": 1202,
+        "gt_by_floors": {
+          "1-2": 131,
+          "3-4": 260,
+          "5-8": 166,
+          "9-12": 300,
+          "13-18": 345,
+          "19-25": 0,
+          "26-40": 0,
+          "41+": 0
+        },
+        "osm_height": 15,
+        "top_unmapped_kinds": {
+          "yes": 974,
+          "terrace": 867,
+          "semidetached_house": 125,
+          "house": 115,
+          "apartments": 53
+        }
+      },
+      "purpose": "Unmapped Pasir Ris terraces/houses (2,250+ unmapped) + 180 big Loyang industrial/aviation warehouses; 0 cached panos at audit time",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "clementi_jurong_east",
+      "name": "Jurong East / Clementi / Toh Tuck",
+      "priority": 3,
+      "svy21_box": [
+        17500,
+        32500,
+        22500,
+        35500
+      ],
+      "wgs84_center": [
+        1.32376,
+        103.76143
+      ],
+      "wgs84_bbox": [
+        103.73897,
+        1.31019,
+        103.7839,
+        1.33732
+      ],
+      "area_km2": 15.0,
+      "cached_panos_in_box": 59,
+      "est_api_queries_step100": 1836,
+      "est_api_queries_step80": 2814,
+      "buildings": {
+        "total_non_thin": 3948,
+        "unmapped_total": 2903,
+        "unmapped_by_size": {
+          "small_lt400m2": 2262,
+          "mid_400_1200m2": 469,
+          "big_ge1200m2": 172
+        },
+        "gt_total": 1024,
+        "gt_by_floors": {
+          "1-2": 341,
+          "3-4": 183,
+          "5-8": 137,
+          "9-12": 144,
+          "13-18": 70,
+          "19-25": 75,
+          "26-40": 67,
+          "41+": 7
+        },
+        "osm_height": 21,
+        "top_unmapped_kinds": {
+          "yes": 2196,
+          "residential": 226,
+          "terrace": 146,
+          "house": 95,
+          "detached": 63
+        }
+      },
+      "purpose": "Jurong Lake District regional hub + Clementi 26-41+ storey towers + Clementi Park/Toh Tuck landed houses",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "bukit_batok_hillview",
+      "name": "Bukit Batok / Hillview / Bukit Panjang South",
+      "priority": 3,
+      "svy21_box": [
+        17500,
+        35500,
+        22500,
+        38500
+      ],
+      "wgs84_center": [
+        1.35089,
+        103.76143
+      ],
+      "wgs84_bbox": [
+        103.73897,
+        1.33732,
+        103.7839,
+        1.36445
+      ],
+      "area_km2": 15.0,
+      "cached_panos_in_box": 140,
+      "est_api_queries_step100": 1836,
+      "est_api_queries_step80": 2814,
+      "buildings": {
+        "total_non_thin": 3765,
+        "unmapped_total": 2097,
+        "unmapped_by_size": {
+          "small_lt400m2": 1756,
+          "mid_400_1200m2": 230,
+          "big_ge1200m2": 111
+        },
+        "gt_total": 1638,
+        "gt_by_floors": {
+          "1-2": 240,
+          "3-4": 462,
+          "5-8": 222,
+          "9-12": 315,
+          "13-18": 219,
+          "19-25": 119,
+          "26-40": 61,
+          "41+": 0
+        },
+        "osm_height": 30,
+        "top_unmapped_kinds": {
+          "yes": 1024,
+          "house": 410,
+          "terrace": 209,
+          "residential": 137,
+          "semidetached_house": 97
+        }
+      },
+      "purpose": "Bukit Batok/Hillview 19-35 storey condos & HDBs + Upper Bukit Timah/Hillview unmapped landed houses",
+      "target": "unmapped_coverage"
+    },
+    {
+      "id": "sungei_kadut_kranji_cck",
+      "name": "Sungei Kadut / Kranji / Choa Chu Kang",
+      "priority": 3,
+      "svy21_box": [
+        17500,
+        40000,
+        21000,
+        45500
+      ],
+      "wgs84_center": [
+        1.40289,
+        103.75469
+      ],
+      "wgs84_bbox": [
+        103.73897,
+        1.37802,
+        103.77042,
+        1.42776
+      ],
+      "area_km2": 19.25,
+      "cached_panos_in_box": 16,
+      "est_api_queries_step100": 2301,
+      "est_api_queries_step80": 3504,
+      "buildings": {
+        "total_non_thin": 2812,
+        "unmapped_total": 1628,
+        "unmapped_by_size": {
+          "small_lt400m2": 1074,
+          "mid_400_1200m2": 202,
+          "big_ge1200m2": 352
+        },
+        "gt_total": 1178,
+        "gt_by_floors": {
+          "1-2": 139,
+          "3-4": 96,
+          "5-8": 121,
+          "9-12": 285,
+          "13-18": 370,
+          "19-25": 129,
+          "26-40": 38,
+          "41+": 0
+        },
+        "osm_height": 6,
+        "top_unmapped_kinds": {
+          "house": 730,
+          "yes": 631,
+          "industrial": 130,
+          "commercial": 87,
+          "school": 17
+        }
+      },
+      "purpose": "Major NW industrial/dormitory belt (350+ big unmapped) + Choa Chu Kang HDB/condos (129 GT 19-25, 38 GT 26-40); 16 cached panos at audit time",
+      "target": "unmapped_coverage"
+    }
+  ]
+}

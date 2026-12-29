@@ -51,7 +51,7 @@ IO_CLASSES = {0: "No data", 1: "Water", 2: "Trees", 4: "Flooded vegetation", 5: 
 
 
 def trees(d, box):
-    """! @brief Recorded street and park trees (trees.csv). The source states no licence, so the released map leaves them out.
+    """! @brief Recorded street and park trees (trees.csv), included in the v1.1.0 released map with NParks / Trees.sg attribution.
     @param d Folder data/raw/REGION that receives the file.
     @param box Padded region box in SVY21 metres (e0, n0, e1, n1).
     @return Provenance record stored in the *_sources.json file."""
@@ -81,8 +81,8 @@ def trees(d, box):
     write_csv(d / "trees.csv", rows)
     return {"product": "NParks trees.sg inventory, scraped by cheeaun/sgtreesdata",
             "urls": [TREES_ZIP], "date": "snapshot 2021-10-22 (repository archive timestamp)",
-            "licence": "Repository states no licence; underlying data (c) NParks. "
-                       "Check terms before redistribution.",
+            "licence": "Underlying data (c) National Parks Board (NParks, Trees.sg), mirrored by "
+                       "cheeaun/sgtreesdata; reuse terms unverified.",
             "island_file": "shared/trees_sg.csv", "island_count": len(all_rows),
             "region_count": len(rows),
             "coverage": "managed street and park trees only; not forests or private land"}
@@ -322,9 +322,6 @@ def main():
     failed = []
     for name, (files, fn) in LAYERS.items():
         if args.only and name not in args.only:
-            continue
-        if name == "trees" and not args.only:  # no licence stated: only on request, and not for redistribution
-            print("skip trees (no licence stated; add with --only trees for private use)")
             continue
         if not args.force and name in layers and all((out / f).exists() for f in files):
             print("skip", name)

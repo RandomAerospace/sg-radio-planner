@@ -16,10 +16,12 @@ B = list(build.built(region)); P = [p for p, _ in B]; G = np.array([g for _, g i
 print(f"\n{region}: {len(B)} buildings, {area.sum() / 1e4:.0f} ha"); print("source      buildings  share  share of footprint  median h")
 for k, n in collections.Counter(s).most_common(): q = s == k; print(f"{k:11} {n:9} {n / len(B):6.0%} {area[q].sum() / area.sum():12.0%} {np.median(h[q]):14.1f}")
 D = [(f["properties"]["ED_DESC_FU"], build.shp_transform(svy, shapely.make_valid(shape(f["geometry"])))) for f in json.load(open(root / "data/raw/shared/ge2025_boundary.geojson", encoding="utf-8"))["features"]]
-print("\nconstituency                       buildings  hdb  floors  height  satellite  default  default share of footprint"); pts = shapely.points(x, y); tree = shapely.STRtree(pts); inside = np.zeros(len(B), bool)
+print("\nconstituency                       buildings  hdb  floors  height  cv_lvl  fused  default  default share of footprint"); pts = shapely.points(x, y); tree = shapely.STRtree(pts); inside = np.zeros(len(B), bool)
 for n, g in sorted(D):
     i = tree.query(g, "contains"); inside[i] = True
-    if len(i): q = [(s[i] == k).mean() for k in ("hdb", "osm_levels", "osm_height", "satellite", "guess")]; print(f"{n[:34]:34} {len(i):8}  " + "  ".join(f"{v:5.0%}" for v in q), f"  {area[i][s[i] == 'guess'].sum() / area[i].sum():6.0%}")
+    if len(i):
+        q = [(s[i] == "hdb").mean(), (s[i] == "osm_levels").mean(), (s[i] == "osm_height").mean(), np.isin(s[i], ("cv_levels", "cv_fused", "photo")).mean(), np.isin(s[i], ("fused", "satellite")).mean(), (s[i] == "guess").mean()]
+        print(f"{n[:34]:34} {len(i):8}  " + "  ".join(f"{v:5.0%}" for v in q), f"  {area[i][s[i] == 'guess'].sum() / area[i].sum():6.0%}")
 print(f"outside every constituency: {(~inside).sum()}")
 print("\ntallest:", "; ".join(f"{p['h']:.0f} {p.get('n', p['o'])} ({p['s']})" for _, p in sorted({(q["h"], q.get("n", q["o"])): (q["h"], q) for q in P}.items(), reverse=True)[:12] for p in [p[1]]))
 
@@ -67,7 +69,7 @@ if region == "singapore":
         q = island.get(p["o"])
         if not q: changes["absent"] += 1
         elif abs(p["h"] - q["h"]) <= .2: continue
-        elif p["s"] in ("guess", "satellite"): changes["estimated"] += 1
+        elif p["s"] in ("guess", "satellite", "fused", "cv_levels", "cv_fused"): changes["estimated"] += 1
         elif q["s"] == "hdb" and p["s"] != "hdb" and q["l"] and any(abs(q["h"] - h) <= .2 for h in (2.8*q["l"] + 2, 3*q["l"] + 1.5)):
             changes["new HDB record"] += 1
         elif p["s"] == q["s"] == "osm_levels" and p["l"] == q["l"] and q["l"] >= 10 and abs(q["h"] - (2.8*q["l"] + 2)) <= .2:

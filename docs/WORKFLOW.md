@@ -7,7 +7,7 @@ The desktop app and local site open Singapore by default. Select **Map layers �
 uv sync
 uv run python server.py          # then open http://localhost:8317
 ```
-The map is not in the repository. Unpack `sg-radio-planner-map-1.0.1.zip` from the release page here first, or build it as described in [base-map.md](base-map.md).
+The map is not in the repository. Unpack `sg-radio-planner-map-1.1.0.zip` from the release page here first, or build it as described in [base-map.md](base-map.md).
 Needs an NVIDIA GPU for ray tracing. Without one the app still works on the path-profile engine and says so.
 Internet is needed for OneMap tiles and satellite orbits (orbits are cached in data/cache).
 
@@ -26,6 +26,8 @@ For an island rebuild, replace `boonlay` with `singapore` in the five pipeline c
 |---|---|
 | pipeline/regions.json | the only place an area is defined |
 | pipeline/build.py | heights, forest correction, grid, mesh |
+| pipeline/height_features.py, height_fusion.py | multi-source geospatial features and 5-fold 2 km spatial-block LightGBM height fusion |
+| pipeline/cv_harvest.py, cv_levels.py, cv_confirm.py | KartaView 5-channel tilt-shift facade harvesting, 2-arch GPU floor-counting ensemble, held-out calibration and confirmation |
 | app/js/engine.js | path-profile physics, skyline, coordinates (no browser code, tested in Node) |
 | app/js/radio.js | link budget, noise, grades for voice, video and Wi-Fi, equipment presets |
 | raytrace.py | Sionna RT scene, coverage map, single links |
@@ -37,16 +39,15 @@ For an island rebuild, replace `boonlay` with `singapore` in the five pipeline c
 | server.py | static files, /api/rt/*, /api/satellites, /api/channel (last exported link) |
 
 ## Data
-> **Released map: no recorded street trees.** The NParks tree records state no licence, so the released map was built without them. The "Street trees" row, the street-tree step of the forest rule, and the street-tree counts further down (38,876 and 455,530) describe the development map only. The released map has 0. Buildings are the same. Details, and how to add the trees for private use: [How the base map was built](base-map.md).
 
 | Layer | Source | Date |
 |---|---|---|
 | Building shapes | OpenStreetMap; HDB footprints fill gaps | Dec 2026 |
-| Building heights | HDB floor count, else OSM height, else OSM floors, else satellite (large buildings), else a default by use | Dec 2026 |
+| Building heights | HDB floor count, else OSM height, else OSM floors, else calibrated street-level CV + multi-source LightGBM fusion (`cv_levels`, `cv_fused`, `fused`; GBA CC BY-NC 4.0, Google 2.5D, Overture semantics, GLO-30/GEDTM30, KartaView CV); fallback satellite rule or default | Dec 2026 |
 | Bare ground | GEDTM30, smoothed over 30 m | 2006-2015 |
 | Tree height | Meta/WRI canopy v2, then v1 | 2017-2019 imagery |
 | Trees or not (votes) | canopy v1, canopy v2, Singapore ecosystem map 0.3 m (Gaw 2019); ties: ESA WorldCover, Impact Observatory 2023 | 2017-2023 |
-| Street trees | NParks tree records, 55,415 used of 72,109. The source repository states no licence: do not redistribute | Oct 2021 |
+| Street trees | NParks Trees.sg inventory (455,530 used on the island, 38,868 in the pilot; © Trees.sg / NParks, mirror reuse terms unverified) | Oct 2021 |
 | Forest still there? | Sentinel-2 greenness (8 scenes, Feb 2025 to Mar 2026) and Sentinel-1 VH radar (12 scenes, Oct to Dec 2026) | |
 | Orbits, transponders | CelesTrak, SatNOGS DB | live |
 
@@ -73,8 +74,8 @@ uv run python pipeline/verify_heights.py score --round N
 | free | 1,140 buildings tried | 312 | 7 minutes, no tokens |
 | 3 (large buildings) | 12 | 7 (58%) | typical miss 20% -> 10%, bias -18% -> -4%. PASS |
 
-Adopted: large unmapped buildings (over 1,200 m2) = 6.5 m + 0.35 x satellite height. Used on 759 pilot buildings.
-Not solved: small buildings (satellite height has no relation to the photos, r = 0.04), so 3,207 keep a default. Mapped heights: 31% typical miss in round 2, not settled. HDB rule 2.8 m x floors + 2.0 m: not settled either way.
+In v1.0 the pilot used 6.5 m + 0.35 × satellite height for 759 unmapped buildings over 1,200 m².
+In v1.0, 3,207 pilot buildings kept a default because satellite height correlated poorly with street photos for small buildings (r = 0.04). In v1.1.0 only 164 thin structures in the pilot retain defaults. Round 2 found a typical error of 31% for mapped heights and left the HDB rule of 2.8 m per floor plus 2 m unresolved.
 
 ### Check every building in a patch
 `uv run python pipeline/check_patch.py sheets`, read the sheets into `readings.csv`, then `learn` and `build.py`.
@@ -112,7 +113,7 @@ Loss = the smaller of two answers per spot:
 
 Foliage = min(0.2 f^0.3 d^0.6, 0.48 f^0.43 d^0.13). The second is LITU-R, measured in Singapore at 240 MHz (a palm plantation, not jungle).
 **Antennas** (ITU-R F.1336-5): omnis lose gain above and below the horizon, beams (Yagi, patch, dish) off their axis, in each path's own direction. The standard covers omnis from 400 MHz and beams from 1 to 3 GHz; elsewhere the same shapes are assumed.
-**Trees**: 38,876 street trees are single crowns on clear trunks. Rain tree and royal palm sizes come from NParks; other crown shapes and the clear trunk (35% of height) are assumed. For satellites, leaves cost 1.3 dB per metre of crown at 870 MHz, scaled by frequency; 145 and 435 MHz are extrapolated. Up to 3 dB counts as workable.
+**Trees**: 455,530 street trees on the island (38,868 in the pilot) are single crowns on clear trunks. Rain tree and royal palm sizes come from NParks; other crown shapes and the clear trunk (35% of height) are assumed. For satellites, leaves cost 1.3 dB per metre of crown at 870 MHz, scaled by frequency; 145 and 435 MHz are extrapolated. Up to 3 dB counts as workable.
 **Buildings**: plain footprints with every corner. Boxes were wrong at a quarter to 40% of spots and saved no time. Coarser outlines moved 7-38% of undecided spots by over 3 dB.
 Voice grade comes from margin over the 12 dB SINAD level: 5 at +12 dB, 4 at +6, 3 at 0, 2 at -5. These cut-offs are my choice.
 Sources, validity ranges and what could not be verified: [rf-sources.md](rf-sources.md).
@@ -133,7 +134,7 @@ Press Export channel, then `gnuradio\run.cmd python gnuradio\dvbs2_link.py --bes
 - **Sionna's ITU materials start at 1 GHz.** Concrete constants are set by hand.
 - **Walls are treated as endless mirrors.** At 2 m a 9 m building 4 km away gave a false S9+10. Single links apply a finite-wall loss. The coverage map cannot.
 - **Random seeds do not add rays** (the ray lattice is fixed). Raise `samples_per_tx`.
-- **Surface minus ground elevation does not give building heights here**: r = -0.13 on 211 known buildings, worse than a default.
+- **Surface minus ground elevation (`DSM - DTM`) does not give building heights directly**: `r = 0.028` across 46,330 Singapore GT buildings (median relative error 94.6%), worse than a default. In v1.1.0 it is used only as a weak auxiliary feature inside multi-source LightGBM fusion alongside Google 2.5D and GBA.
 - Street-level Street View needs a visible browser tab; the headless browser found no imagery.
 
 ## Verification results (pilot, 27 Dec 2026)
@@ -158,7 +159,7 @@ Press Export channel, then `gnuradio\run.cmd python gnuradio\dvbs2_link.py --bes
 1. No field calibration.
 1. Mostly reflected spots read too strong on the map, about 3 dB at 5.8 GHz in the middle case and over 18 dB in one of ten: walls count as endless there.
 1. The GNU Radio Wi-Fi script stalled twice, cause unknown. Stop it and run it again.
-2. 3,207 of 8,527 buildings, mostly small, still have a default height. They are sand-coloured on the map.
+2. Only thin roofs and bridges keep class defaults (977 of 132,740 in Singapore; 164 of 8,527 in Boon Lay). Unmapped solid buildings now use multi-source LightGBM fusion (`fused`) or CV-blended heights (`cv_levels`, `cv_fused`), which still carry ~13–15% typical relative error on held-out blocks and under-read towers >= 50 m.
 3. Mapped heights and floor counts miss single buildings by about 20-30%.
 4. Handheld antenna gains (-6 dBi on 2 m, -3 dBi on 70 cm, with body) are assumptions.
 5. GEDTM30 keeps some canopy height, so forest may stand a few metres too high.
@@ -168,7 +169,7 @@ Put a base on one known roof. At 20 spots (8 street, 6 behind blocks, 6 under tr
 
 ## Singapore verification, 27 December 2026
 
-The 50 × 30 km rectangle covers the mainland. Eastern Pulau Tekong and parts of the southern islands fall outside it. The build contains 132,740 buildings, 455,530 street trees, 273 vector tiles and both Sentinel images. 64,800 heights use defaults. The four photo areas yielded 244 readable examples across the CBD, East Coast, Serangoon Gardens and Yishun. These include calibration data. Changi has no separate photo check.
+The 50 × 30 km rectangle covers the mainland. Eastern Pulau Tekong and parts of the southern islands fall outside it. The build contains 132,740 buildings, 455,530 street trees, 273 vector tiles and both Sentinel images. The v1.0 map used 64,800 defaults. In v1.1.0 only 977 thin structures retain defaults. The four photo areas yielded 244 readable examples across the CBD, East Coast, Serangoon Gardens and Yishun. These include calibration data. Changi has no separate photo check.
 
 Run from the project root, one GPU test at a time. Start the server before the UI test.
 
@@ -215,3 +216,15 @@ Coverage now retains one additional float per cell to restore a street estimate 
 
 `desktop.pyw` opens the planner in its own window (pywebview on Windows' WebView2) and starts `server.py` hidden when none is running; it stops only a server it started. Shortcut: `powershell -ExecutionPolicy Bypass -File desktop-shortcut.ps1`. Saved stations: `data/desktop`. Log: `data/desktop-server.log`. Test on another port with `PLANNER_PORT`.
 Checked by hand: start with and without a running server, second start brings back the same window, closing stops only its own server, saved settings survive a restart.
+
+## CV level-counting & multi-source 3D map upgrade, 28 December 2026
+
+v1.1.0 replaces all non-thin default and satellite heights with calibrated multi-source LightGBM fusion and street-level CV floor-counting, and includes the NParks street-tree layer in the candidate maps. GlobalBuildingAtlas LoD1 carries a [CC BY-NC 4.0 restriction](https://github.com/zhu-xlab/GlobalBuildingAtlas) that conflicts with the [ODbL 1.0 terms](https://opendatacommons.org/licenses/odbl/1-0/) for the combined building database. Redistribution permission for the Trees.sg mirror is also unverified. Both inputs remain in this candidate. See [Data sources](data-sources.md) for outstanding permissions. Full methodology, feature counts, calibration equations and caveats are in [cv-height-model.md](cv-height-model.md).
+
+- **Multi-source LightGBM fusion (`height_features.py`, `height_fusion.py`):** 114 extracted features (GBA LoD1 CC BY-NC 4.0, Google 2.5D, Overture semantics with OSM-sourced heights/floors strictly excluded, GLO-30 minus GEDTM30, OSM land use, footprint geometry, spatial context) expanded to 101 (Model A) / 120 (Model B) features under 5-fold 2 km x 2 km SVY21 spatial-block CV (`45,377` solid GT, `168` blocks). Singapore OOB MedAE fell from `4.20 m` to `2.50 m` (MedRE `21.62%` -> `13.16%`, `<=15%` `27.97%` -> `53.95%`, `r` `0.676` -> `0.827`); Boon Lay transfer OOB MedAE fell from `11.94 m` to `3.03 m` (MedRE `49.65%` -> `14.60%`, `r` `0.363` -> `0.897`).
+- **Street-level CV ensemble (`cv_harvest.py`, `cv_levels.py`):** 89,075 leak-free 5-channel zero-pitch tilt-shift crops (`256 x 384`, `48°` HFOV, `-6°..+46°` elev) across 57,740 buildings from 4,625 KartaView SPHERE panos across 20 districts (275.6 km2). `ConvNeXt-Tiny` (best ep 14) + `ResNet-34` (best ep 10) + horizontal-flip TTA on strict 2 km splits (`85/18/18` blocks; `11,920/2,528/2,592` buildings) reached test MAE `4.090` floors, MedAE `1.719` floors, within `+/-1` int floor `46.53%`, Spearman `rho = 0.4365` (lowest-uncertainty quartile Q1: MAE `1.968` fl, MedAE `0.733` fl, `+/-1` fl `58.18%`, MedRE `15.69%`).
+- The CV calibration used Singapore validation labels (2,528 buildings). For the 2,592 test buildings, median relative error (MedRE) was 21.62% in v1.0, 15.72% with fusion and 15.69% with the final blend. Median absolute error (MedAE) was 3.47, 2.86 and 2.80 m respectively. The overall CV change was statistically inconclusive (95% block-bootstrap interval of −0.86 to +0.26 percentage points for MedRE). On the high-confidence subset, MedRE fell from 21.62% to 11.31% while MedAE rose from 2.20 to 2.60 m.
+- Both CV blends require agreement within 25% of the fused estimate before displaying a photo confirmation and floor count. Of 14,793 mapped CV confirmations in Singapore, 11,194 used CV training labels. The other 3,599 include 1,858 in held-out test blocks, 1,502 in validation blocks and 239 in training blocks. Validation data helped select checkpoints and calibrate the model.
+- **Shipped v1.1.0 map totals (`meta.json`):**
+  - **Singapore (132,740 buildings, 3,901,091 faces):** `fused` 48,754 (36.7%), `cv_levels` 31,349 (23.6%), `osm_levels` 28,642 (21.6%), `hdb` 13,943 (10.5%), `cv_fused` 5,330 (4.0%), `osm_height` 3,733 (2.8%), `guess` 977 (0.7%, thin roofs/bridges only), `photo` 12 (0.01%). Confirmed (`c = 1`): **37,590** (28.3%), including 22,791 unmapped buildings, 14,793 mapped CV confirmations and six additional manual checks. Discrepancies logged for visual audit (kept untouched): **112**. Street trees: **455,530** (`18,894 ha` total tree area).
+  - **Boon Lay (8,527 buildings, 395,436 faces):** `osm_levels` 2,654 (31.1%), `cv_levels` 2,098 (24.6%), `hdb` 1,809 (21.2%), `fused` 1,429 (16.8%), `cv_fused` 275 (3.2%), `guess` 164 (1.9%, thin roofs/bridges only), `osm_height` 86 (1.0%), `photo` 12 (0.1%). Confirmed (`c = 1`): **3,555** (41.7%), including 1,319 unmapped buildings, 2,230 mapped CV confirmations and six additional manual checks. Discrepancies logged (kept untouched): **44**. Street trees: **38,868** (`1,542 ha` total tree area).
